@@ -1,7 +1,7 @@
 import XCTest
 
 @MainActor final class VisualSmokeTests: XCTestCase {
-  func testExistingSessionScreens() throws {
+  func testExistingSessionScreens() async throws {
     continueAfterFailure = false
     let app = XCUIApplication()
     app.launchArguments = ["-AppleLanguages", "(ru)", "-AppleLocale", "ru_RU"]
@@ -13,6 +13,16 @@ import XCTest
     app.buttons["Рядом"].tap()
     XCTAssertTrue(app.buttons["Использовать мою геопозицию"].waitForExistence(timeout: 10))
     capture(app, "visual-nearby")
+    let drawer = app.buttons["nearbyDrawer"]
+    let start = drawer.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+    start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: 110)))
+    XCTAssertEqual(drawer.label, "Развернуть список")
+    // MapKit resizes its tiles after the SwiftUI panel has settled.
+    try await Task.sleep(for: .seconds(1))
+    capture(app, "settled-nearby-map")
+    let bottom = drawer.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+    bottom.press(forDuration: 0.1, thenDragTo: bottom.withOffset(CGVector(dx: 0, dy: -140)))
+    XCTAssertTrue(app.buttons["5 км"].waitForExistence(timeout: 5))
     app.buttons["Активность"].tap()
     XCTAssertTrue(app.buttons["Чаты"].waitForExistence(timeout: 10))
     capture(app, "visual-activity")

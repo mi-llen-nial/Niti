@@ -2401,6 +2401,16 @@
         }
       }
     },
+    "Найти место": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Найти место"
+          }
+        }
+      }
+    },
     "Место события": {
       "localizations": {
         "ru": {
@@ -2417,6 +2427,76 @@
           "stringUnit": {
             "state": "translated",
             "value": "Выбрать точку"
+          }
+        }
+      }
+    },
+    "Адрес или название": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Адрес или название"
+          }
+        }
+      }
+    },
+    "Очистить поиск": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Очистить поиск"
+          }
+        }
+      }
+    },
+    "Место": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Место"
+          }
+        }
+      }
+    },
+    "Поиск места": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поиск места"
+          }
+        }
+      }
+    },
+    "Закрыть поиск": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Закрыть поиск"
+          }
+        }
+      }
+    },
+    "Место не найдено": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Место не найдено"
+          }
+        }
+      }
+    },
+    "Поиск недоступен. Можно указать точку на карте.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поиск недоступен. Можно указать точку на карте."
           }
         }
       }

@@ -118,6 +118,7 @@ struct CasePhotoView: View {
     ZStack {
       if let photo {
         Image(uiImage: photo).resizable().aspectRatio(contentMode: fit ? .fit : .fill)
+          .accessibilityLabel("Фото \(index + 1)").accessibilityIdentifier("casePhotoPixels")
       } else if failed && !fit {
         Image(systemName: "photo").foregroundStyle(.secondary)
       } else if failed {

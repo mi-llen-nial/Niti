@@ -1,5 +1,7 @@
 # TestFlight: состояние и запуск
 
+20 ноября 2026 года Apple приняла **Niti 1.0.0 (5)** в обработку для TestFlight. В сборке новая иконка, знакомство с приложением, фотографии пропаж и находок, сворачиваемый список на карте и поиск места по адресу. Backend развернут на действующем адресе Render. [Проверки и подтверждение загрузки](../.runtime/ux-build5/verification.json).
+
 19 ноября: проект переименован в **Niti**, подписанные Archive/IPA **1.0.0 (4)** проверены; backend 128/128, iOS core 29/29, native UI 1/1 и HTTP/SMTP 8 групп PASS. Новая версия не загружена и не развернута. [Изменения, сохраненные идентификаторы и внешние настройки](RENAMING.md). Описанные ниже build 1–3 и прежние проверки относятся к выпускам до переименования.
 
 19 ноября 2026. Исправлен запуск клиента при долгом ответе сервера. Подписанные Archive/IPA build `1.0.0 (3)` прошли validation. Сборка успешно загружена в App Store Connect с первой попытки 19 ноября в `03:48:37.641863 UTC`, Xcode exit 0, и принята Apple в обработку. Завершение processing и доступность build 3 в TestFlight пока не подтверждены. Developer Release `1.0.0 (3)` из того же финального архива установлен и запущен на физическом iPhone без uninstall; devicectl подтвердил номер 3. HTTPS Render/timeout 120 проверены в устанавливаемом подписанном Bundle. Runtime Bundle через LLDB повторно не читался; успешный пользовательский сценарий после установки пока не подтвержден. [Установка и запуск build 3](../.runtime/physical-findudu-build3-proof.json). [Итог build 3](../.runtime/ios-distribution/release-result-build3.json).
@@ -12,7 +14,7 @@ Backend retry TTL остается 300 секунд, HTTP timeout — 120 сек
 
 ## Установка обновления
 
-На iPhone: TestFlight → Niti → проверьте номер `1.0.0 (3)` → «Обновить» или «Установить». Не удаляйте текущее приложение. В карточке можно включить автоматические обновления. Если build 3 еще не показан, его processing/доступ в выбранной группе нужно проверить в [App Store Connect](https://appstoreconnect.apple.com/apps/6836439668/testflight/ios); успешный upload сам по себе не подтверждает доступ тестировщику. [Инструкция Apple](https://testflight.apple.com/).
+На iPhone откройте TestFlight и выберите приложение. После обработки и добавления сборки в вашу группу появится **1.0.0 (5)** с кнопкой «Обновить» или «Установить». [Сборки в App Store Connect](https://appstoreconnect.apple.com/apps/6836439668/testflight/ios).
 
 Для подключенного iPhone выполнена прямая developer-установка того же Release build 3. Это отдельный способ доставки, не установка через TestFlight. Обычный Xcode Run исправлен: iPhoneOS Debug использует рабочий сервер; localhost на физическом iPhone теперь останавливает build phase. Simulator сохраняет локальный API. См. [настройки](../ios/CONFIGURATION.md) и [проверку](../.runtime/device-debug-configuration-proof-20261119.json).
 

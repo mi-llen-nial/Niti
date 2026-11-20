@@ -56,23 +56,34 @@ struct ComposerView: View {
       Section {
         VStack(alignment: .leading) {
           FieldLabel(title: "Что произошло", error: fields["story"])
-          TextField(draft.category == "lost" ? "Опишите вещь или питомца" : "Расскажите о событии", text: $draft.story, axis: .vertical).lineLimit(5...14)
+          TextField(
+            draft.category == "lost" ? "Опишите вещь или питомца" : "Расскажите о событии",
+            text: $draft.story, axis: .vertical
+          ).lineLimit(5...14)
             .accessibilityIdentifier("caseStoryField")
-          Text("\(draft.story.count)/1500").font(.caption2).foregroundStyle(
+          Text(
+            draft.story.count > 0 && draft.story.count < 20
+              ? "Еще \(20 - draft.story.count) симв." : "\(draft.story.count)/1500"
+          ).font(.caption2).foregroundStyle(
             draft.story.count > 1500 ? .red : .secondary
           ).frame(maxWidth: .infinity, alignment: .trailing)
         }
         TextField("Приметы и детали", text: $draft.signs, axis: .vertical).lineLimit(2...5)
         if draft.category == "lost" {
           if let editing, (editing.photoCount ?? 0) > 0, originalPhotos == nil {
-            Button { Task { await loadPhotos(editing) } } label: {
-              if loadingPhotos { ProgressView() } else {
+            Button {
+              Task { await loadPhotos(editing) }
+            } label: {
+              if loadingPhotos {
+                ProgressView()
+              } else {
                 Label("Изменить фотографии", systemImage: "photo.on.rectangle")
               }
             }.disabled(loadingPhotos)
           } else {
-            CasePhotoEditor(photos: Binding(get: { draft.photos ?? [] }, set: { draft.photos = $0 }),
-                            busy: $importing, error: $error)
+            CasePhotoEditor(
+              photos: Binding(get: { draft.photos ?? [] }, set: { draft.photos = $0 }),
+              busy: $importing, error: $error)
           }
         }
       }
@@ -151,7 +162,8 @@ struct ComposerView: View {
           } else {
             Text(editing == nil ? "Опубликовать" : "Сохранить").fontWeight(.semibold)
           }
-        }.disabled(!valid || busy || importing || loadingPhotos).accessibilityIdentifier("publishCaseButton")
+        }.disabled(!valid || busy || importing || loadingPhotos).accessibilityIdentifier(
+          "publishCaseButton")
       }
     }
     .interactiveDismissDisabled(draft.hasContent)
@@ -283,12 +295,30 @@ struct PlacePicker: View {
   @Binding var selected: Bool
   @State private var position: MapCameraPosition = .automatic
   @State private var center = CLLocationCoordinate2D(latitude: 43.2389, longitude: 76.8897)
+  @State private var searching = false
   var body: some View {
     Map(position: $position).onMapCameraChange(frequency: .onEnd) { center = $0.region.center }
       .overlay {
         Image(systemName: "mappin.circle.fill").font(.system(size: 36)).foregroundStyle(
           Palette.accent
         ).accessibilityHidden(true)
+      }
+      .overlay(alignment: .topTrailing) {
+        Button {
+          searching = true
+        } label: {
+          Image(systemName: "magnifyingglass").frame(width: 44, height: 44)
+            .background(.regularMaterial, in: Circle())
+        }.accessibilityLabel("Найти место").padding()
+      }
+      .sheet(isPresented: $searching) {
+        PlaceSearch(center: center) { coordinate in
+          center = coordinate
+          position = .region(
+            .init(center: coordinate, latitudinalMeters: 900, longitudinalMeters: 900))
+          searching = false
+        }
+        .presentationDetents([.medium, .large]).presentationDragIndicator(.visible)
       }
       .navigationTitle("Место события").navigationBarTitleDisplayMode(.inline)
       .toolbar {
@@ -309,5 +339,82 @@ struct PlacePicker: View {
         position = .region(
           .init(center: center, span: .init(latitudeDelta: 0.025, longitudeDelta: 0.025)))
       }
+  }
+}
+
+private struct PlaceSearch: View {
+  @Environment(\.dismiss) private var dismiss
+  let center: CLLocationCoordinate2D
+  let select: (CLLocationCoordinate2D) -> Void
+  @State private var query = ""
+  @State private var matches: [MKMapItem] = []
+  @State private var status: String?
+  @State private var loading = false
+  @FocusState private var focused: Bool
+
+  var body: some View {
+    NavigationStack {
+      VStack(spacing: 0) {
+        HStack {
+          Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+          TextField("Адрес или название", text: $query).focused($focused)
+            .submitLabel(.search).accessibilityIdentifier("placeSearchField")
+          if !query.isEmpty {
+            Button {
+              query = ""
+            } label: {
+              Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+            }.accessibilityLabel("Очистить поиск")
+          }
+        }.padding(12).background(Palette.surface, in: RoundedRectangle(cornerRadius: 12))
+          .padding(.horizontal)
+        if loading { ProgressView().padding() }
+        if let status { Text(status).font(.subheadline).foregroundStyle(.secondary).padding() }
+        List(matches, id: \.self) { item in
+          Button {
+            select(item.placemark.coordinate)
+          } label: {
+            VStack(alignment: .leading, spacing: 4) {
+              Text(item.name ?? "Место").foregroundStyle(.primary)
+              if let address = item.placemark.title, address != item.name {
+                Text(address).font(.caption).foregroundStyle(.secondary)
+              }
+            }
+          }
+        }.listStyle(.plain)
+      }
+      .navigationTitle("Поиск места").navigationBarTitleDisplayMode(.inline)
+      .toolbar {
+        ToolbarItem(placement: .cancellationAction) {
+          ToolbarIconButton(label: "Закрыть поиск") { dismiss() }
+        }
+      }
+      .onAppear { focused = true }
+      .task(id: query) {
+        matches = []
+        status = nil
+        loading = false
+        let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard text.count >= 2 else { return }
+        do {
+          try await Task.sleep(for: .milliseconds(350))
+          loading = true
+          let request = MKLocalSearch.Request()
+          request.naturalLanguageQuery = text
+          request.region = .init(
+            center: center, latitudinalMeters: 25000, longitudinalMeters: 25000)
+          let response = try await MKLocalSearch(request: request).start()
+          try Task.checkCancellation()
+          matches = response.mapItems
+          if matches.isEmpty { status = "Место не найдено" }
+        } catch {
+          guard !Task.isCancelled else { return }
+          status =
+            (error as? MKError)?.code == .placemarkNotFound
+            ? "Место не найдено" : "Поиск недоступен. Можно указать точку на карте."
+        }
+        loading = false
+      }
+    }
   }
 }

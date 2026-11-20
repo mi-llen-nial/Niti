@@ -2,12 +2,16 @@ import XCTest
 
 /// Uses the real local API and Mailpit. No production auth bypass or fixed OTP.
 @MainActor final class LiveFlowTests: XCTestCase {
-  private let api = URL(string:
-    Bundle(for: LiveFlowTests.self).object(forInfoDictionaryKey: "NITI_TEST_API_URL") as? String
+  private let api = URL(
+    string:
+      Bundle(for: LiveFlowTests.self).object(forInfoDictionaryKey: "NITI_TEST_API_URL") as? String
       ?? "http://127.0.0.1:8000")!
   private let mail = URL(string: "http://127.0.0.1:8025")!
 
-  func testRealEmailOnboardingFeedAndComposer() async throws {
+  private func register(_ app: XCUIApplication, checkGuide: Bool) async throws -> String {
+    guard ["127.0.0.1", "localhost"].contains(api.host ?? "") else {
+      throw XCTSkip("Requires the local API and Mailpit")
+    }
     continueAfterFailure = false
     do {
       let (_, response) = try await URLSession.shared.data(
@@ -16,7 +20,6 @@ import XCTest
         throw XCTSkip("Local API must be ready")
       }
     } catch { throw XCTSkip("Run make up for the live UI test") }
-    let app = XCUIApplication()
     app.launchArguments = [
       "-ui-testing-reset-session", "-AppleLanguages", "(ru)", "-AppleLocale", "ru_RU",
     ]
@@ -24,12 +27,14 @@ import XCTest
     XCTAssertTrue(app.buttons["Продолжить с почтой"].waitForExistence(timeout: 15))
     XCTAssertFalse(app.alerts.firstMatch.exists, "A clean launch must not show a storage error")
     XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "Niti").firstMatch.exists)
-    app.buttons["Карта"].tap()
-    XCTAssertTrue(app.staticTexts["Что случилось рядом"].exists)
-    app.buttons["Подсказка"].tap()
-    XCTAssertTrue(app.staticTexts["Узнали пропажу?"].exists)
-    app.buttons["Объявление"].tap()
-    screenshot(app, "00-niti-start")
+    if checkGuide {
+      app.buttons["Карта"].tap()
+      XCTAssertTrue(app.staticTexts["Что случилось рядом"].exists)
+      app.buttons["Подсказка"].tap()
+      XCTAssertTrue(app.staticTexts["Узнали пропажу?"].exists)
+      app.buttons["Объявление"].tap()
+      screenshot(app, "00-niti-start")
+    }
     app.buttons["Продолжить с почтой"].tap()
     let suffix = UUID().uuidString.replacingOccurrences(of: "-", with: "").prefix(10).lowercased()
     let email = "ui-\(suffix)@example.com"
@@ -63,6 +68,13 @@ import XCTest
     toggle(app, "termsToggle")
     app.buttons["finishOnboardingButton"].tap()
     XCTAssertTrue(app.buttons["Создать дело"].waitForExistence(timeout: 15))
+    app.launchArguments = ["-AppleLanguages", "(ru)", "-AppleLocale", "ru_RU"]
+    return suffix
+  }
+
+  func testRealEmailOnboardingFeedAndComposer() async throws {
+    let app = XCUIApplication()
+    let suffix = try await register(app, checkGuide: true)
     screenshot(app, "01-live-feed")
     app.buttons["Рядом"].tap()
     XCTAssertTrue(app.buttons["Использовать мою геопозицию"].waitForExistence(timeout: 8))
@@ -130,50 +142,61 @@ import XCTest
     screenshot(app, "08-niti-restored-session")
   }
 
-  // Run after the login flow on a simulator with a test image in Photos.
-  func testSavedSessionLostPhoto() throws {
-    continueAfterFailure = false
+  func testSavedSessionLostPhoto() async throws {
     let app = XCUIApplication()
-    app.launchArguments = ["-AppleLanguages", "(ru)", "-AppleLocale", "ru_RU"]
-    app.launch()
-    guard app.buttons["Создать дело"].waitForExistence(timeout: 15) else {
-      throw XCTSkip("Requires a signed-in local simulator")
-    }
+    _ = try await register(app, checkGuide: false)
     app.buttons["Создать дело"].tap()
     app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Категория")).firstMatch.tap()
-    app.buttons["Пропажи и находки"].tap()
+    app.collectionViews.cells.buttons["Пропажи и находки"].firstMatch.tap()
     app.buttons["addCasePhotos"].tap()
-    let asset = app.scrollViews.images.firstMatch
-    let photoCell = app.cells.matching(NSPredicate(format: "label CONTAINS[c] %@ OR label CONTAINS[c] %@", "фото", "photo")).firstMatch
-    if photoCell.waitForExistence(timeout: 4) { photoCell.tap() }
-    else if asset.exists { asset.tap() }
-    else {
-      let grid = app.collectionViews.cells.firstMatch
-      XCTAssertTrue(grid.waitForExistence(timeout: 5), app.debugDescription)
-      grid.tap()
-    }
-    let add = app.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] %@ OR label BEGINSWITH[c] %@", "Добавить", "Add")).allElementsBoundByIndex.last
-    if let add, add.isHittable { add.tap() }
-    XCTAssertTrue(app.buttons["Удалить фото 1"].waitForExistence(timeout: 10), app.debugDescription)
+    let assets = app.images.matching(NSPredicate(format: "label BEGINSWITH %@", "Фотография,"))
+    XCTAssertTrue(assets.element(boundBy: 1).waitForExistence(timeout: 10))
+    assets.element(boundBy: 1).tap()
+    assets.element(boundBy: 0).tap()
+    app.navigationBars["Фото"].buttons["Готово"].tap()
+    XCTAssertTrue(app.buttons["Удалить фото 2"].waitForExistence(timeout: 10), app.debugDescription)
+    app.navigationBars.buttons["Отмена"].tap()
+    app.buttons["Сохранить черновик"].tap()
+    XCTAssertTrue(app.navigationBars["Новое дело"].waitForNonExistence(timeout: 5))
+    app.terminate()
+    app.launch()
+    XCTAssertTrue(app.buttons["Создать дело"].waitForExistence(timeout: 12))
+    app.buttons["Создать дело"].tap()
+    XCTAssertTrue(app.buttons["Удалить фото 2"].waitForExistence(timeout: 8))
     screenshot(app, "photo-composer")
     input(app, "caseStoryField", text: "Нашли связку ключей у входа в библиотеку.")
     input(app, "casePlaceField", text: "Возле библиотеки")
+    reveal(app, app.buttons["caseDistrictPicker"])
     app.buttons["caseDistrictPicker"].tap()
     app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Алатауский")).firstMatch.tap()
     let map = app.buttons["Выбрать место на карте"]
     reveal(app, map)
     map.tap()
+    app.buttons["Найти место"].tap()
+    let search = app.textFields["placeSearchField"]
+    XCTAssertTrue(search.waitForExistence(timeout: 5))
+    search.typeText("Гоголя")
+    let result = app.collectionViews.cells.buttons.firstMatch
+    if result.waitForExistence(timeout: 8) && result.isHittable {
+      result.tap()
+    }
+    if app.buttons["Закрыть поиск"].exists && app.buttons["Закрыть поиск"].isHittable {
+      app.buttons["Закрыть поиск"].tap()
+    }
     app.buttons["Выбрать точку"].tap()
     input(app, "caseWhenField", text: "Утром")
     let publish = app.buttons["publishCaseButton"]
     XCTAssertTrue(publish.isEnabled)
     publish.tap()
-    let gallery = app.buttons["Открыть фотографии, 1"]
+    let gallery = app.buttons["Открыть фотографии, 2"]
     XCTAssertTrue(gallery.waitForExistence(timeout: 15))
     screenshot(app, "photo-case")
     gallery.tap()
-    XCTAssertTrue(app.navigationBars["1 из 1"].waitForExistence(timeout: 6))
+    XCTAssertTrue(app.navigationBars["1 из 2"].waitForExistence(timeout: 6))
+    XCTAssertTrue(app.images["casePhotoPixels"].waitForExistence(timeout: 5))
     screenshot(app, "photo-fullscreen")
+    app.swipeLeft()
+    XCTAssertTrue(app.navigationBars["2 из 2"].waitForExistence(timeout: 5))
   }
 
   private func codeFor(_ email: String, after requestedAt: Date) async throws -> String {

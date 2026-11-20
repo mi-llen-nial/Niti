@@ -1,14 +1,14 @@
 {
-  "status": "metadata_prepared_not_submitted",
+  "status": "build_uploaded_processing",
   "platform": "IOS",
   "name": "Niti",
   "bundleId": "app.findudu.ios",
   "sku": "findudu-ios",
   "primaryLocale": "ru",
   "version": "1.0.0",
-  "buildNumber": "4",
+  "buildNumber": "5",
   "betaAppDescription": "Niti — городское сообщество взаимной помощи. Публикуйте истории о встречах и потерянных вещах, оставляйте подсказки и подтверждайте результаты. Личная переписка открывается только по взаимному согласию.",
-  "whatToTest": "Название Niti, сохранение существующего входа и черновиков после обновления, старые ссылки findudu:// и новые niti://, восстановление сессии после перезапуска.",
+  "whatToTest": "Выберите фото для пропажи или находки, проверьте черновик, опубликуйте объявление и откройте галерею. На карте сверните список, поменяйте радиус и выполните поиск в новой области. Проверьте вход и сохранение сессии после обновления.",
   "feedbackEmail": "it@metrix.com.ai",
   "privacyPolicyUrl": "https://findudu-preview.onrender.com/privacy",
   "supportUrl": "https://findudu-preview.onrender.com/support",
@@ -27,16 +27,19 @@
   "requiresOwnerInput": [
     "Owner review of published terms, privacy policy and operator identity",
     "Rename existing App Store Connect app display name and localized metadata to Niti",
-    "Set sender display name to Niti in the deployed EMAIL_FROM without changing the address"
+    "Update App Privacy in the existing App Store Connect record: Photos or Videos, linked to the user, App Functionality, no tracking."
   ],
   "appStoreConnectAppId": "6836439668",
   "testFlightUrl": "https://appstoreconnect.apple.com/apps/6836439668/testflight/ios",
   "buildDelivery": {
     "version": "1.0.0",
-    "buildNumber": "4",
-    "status": "archive_and_ipa_validated_not_uploaded",
+    "buildNumber": "5",
+    "bundleIdentifier": "app.findudu.ios",
+    "status": "uploaded_accepted_for_processing",
+    "uploadedAt": "2026-11-20T05:41:28.342000+00:00",
+    "deliveryId": "9a8f512b-2e02-4091-9303-79e6d9366527",
     "processingCompleted": null,
-    "localVerification": "docs/rebrand/verification.json"
+    "localVerification": ".runtime/ux-build5/verification.json"
   },
   "previousBuildDelivery": {
     "version": "1.0.0",
@@ -69,6 +72,15 @@
       "uploadedAt": "2026-11-19T03:48:37.641863+00:00",
       "processingCompleted": null,
       "deliveryId": "ab40b080-747a-4520-bbaf-4070fa14c87f"
+    },
+    {
+      "version": "1.0.0",
+      "buildNumber": "5",
+      "bundleIdentifier": "app.findudu.ios",
+      "status": "uploaded_accepted_for_processing",
+      "uploadedAt": "2026-11-20T05:41:28.342000+00:00",
+      "deliveryId": "9a8f512b-2e02-4091-9303-79e6d9366527",
+      "processingCompleted": null
     }
   ]
 }

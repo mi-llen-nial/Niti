@@ -81,6 +81,7 @@ struct NearbyView: View {
           }
         }
         .frame(maxHeight: .infinity)
+        .clipped()
         .onMapCameraChange(frequency: .onEnd) { context in
           cameraCenter = context.region.center
           moved =
@@ -171,9 +172,10 @@ struct NearbyView: View {
             }.refreshable { await load() }
           }
         }
-        .frame(height: expanded ? max(175, geometry.size.height * 0.47) : nil)
+        .frame(height: expanded ? max(175, geometry.size.height * 0.47) : 58)
+        .layoutPriority(1)
         .background(
-          .regularMaterial, in: UnevenRoundedRectangle(topLeadingRadius: 18, topTrailingRadius: 18))
+          Palette.background, in: UnevenRoundedRectangle(topLeadingRadius: 18, topTrailingRadius: 18))
       }
     }.navigationTitle("Рядом").navigationBarTitleDisplayMode(.inline)
       .task(id: "\(radius)-\(category)") { await load() }
