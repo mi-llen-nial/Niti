@@ -1,0 +1,4504 @@
+{
+  "sourceLanguage": "ru",
+  "strings": {
+    "Войдите снова": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Войдите снова"
+          }
+        }
+      }
+    },
+    "Вы вышли на этом устройстве. Не удалось завершить другие сессии.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вы вышли на этом устройстве. Не удалось завершить другие сессии."
+          }
+        }
+      }
+    },
+    "Вы вышли на этом устройстве. Сервер не подтвердил завершение сессии.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вы вышли на этом устройстве. Сервер не подтвердил завершение сессии."
+          }
+        }
+      }
+    },
+    "Закрыть": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Закрыть"
+          }
+        }
+      }
+    },
+    "Не удалось выполнить действие": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось выполнить действие"
+          }
+        }
+      }
+    },
+    "Восстановление входа": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Восстановление входа"
+          }
+        }
+      }
+    },
+    "Подключение занимает больше времени": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подключение занимает больше времени"
+          }
+        }
+      }
+    },
+    "Повторить": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Повторить"
+          }
+        }
+      }
+    },
+    "Лента": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Лента"
+          }
+        }
+      }
+    },
+    "Рядом": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Рядом"
+          }
+        }
+      }
+    },
+    "Активность": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Активность"
+          }
+        }
+      }
+    },
+    "Профиль": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Профиль"
+          }
+        }
+      }
+    },
+    "Создать дело": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Создать дело"
+          }
+        }
+      }
+    },
+    "Запрос отменен": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Запрос отменен"
+          }
+        }
+      }
+    },
+    "Неверный код": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Неверный код"
+          }
+        }
+      }
+    },
+    "Неверная почта или пароль": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Неверная почта или пароль"
+          }
+        }
+      }
+    },
+    "Срок действия кода истек": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Срок действия кода истек"
+          }
+        }
+      }
+    },
+    "Слишком много попыток. Попробуйте позже": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Слишком много попыток. Попробуйте позже"
+          }
+        }
+      }
+    },
+    "Данные изменились. Обновите экран": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Данные изменились. Обновите экран"
+          }
+        }
+      }
+    },
+    "Недоступно": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Недоступно"
+          }
+        }
+      }
+    },
+    "Аккаунт ограничен": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Аккаунт ограничен"
+          }
+        }
+      }
+    },
+    "Код уже запрошен": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Код уже запрошен"
+          }
+        }
+      }
+    },
+    "Район можно менять раз в 30 дней": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Район можно менять раз в 30 дней"
+          }
+        }
+      }
+    },
+    "Выберите район города": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выберите район города"
+          }
+        }
+      }
+    },
+    "Ответ не совпал": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ответ не совпал"
+          }
+        }
+      }
+    },
+    "Ответ указан в публичном тексте": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ответ указан в публичном тексте"
+          }
+        }
+      }
+    },
+    "Повторите проверку ответа": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Повторите проверку ответа"
+          }
+        }
+      }
+    },
+    "Ответьте на проверочный вопрос": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ответьте на проверочный вопрос"
+          }
+        }
+      }
+    },
+    "Уберите личные данные из публичного текста": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Уберите личные данные из публичного текста"
+          }
+        }
+      }
+    },
+    "Не передавайте чужой адрес или распорядок": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не передавайте чужой адрес или распорядок"
+          }
+        }
+      }
+    },
+    "Подтвердите, что это ваши контакты или материалы": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подтвердите, что это ваши контакты или материалы"
+          }
+        }
+      }
+    },
+    "Нужно согласие обоих участников": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нужно согласие обоих участников"
+          }
+        }
+      }
+    },
+    "Участник не хочет контакта": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Участник не хочет контакта"
+          }
+        }
+      }
+    },
+    "Это дело нельзя изменить": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это дело нельзя изменить"
+          }
+        }
+      }
+    },
+    "Дело уже завершено": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Дело уже завершено"
+          }
+        }
+      }
+    },
+    "Сначала завершите или закройте дело": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сначала завершите или закройте дело"
+          }
+        }
+      }
+    },
+    "У вас уже есть отклик по этому делу": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "У вас уже есть отклик по этому делу"
+          }
+        }
+      }
+    },
+    "В этом деле уже принят другой отклик": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В этом деле уже принят другой отклик"
+          }
+        }
+      }
+    },
+    "Отклик больше не доступен для изменения": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отклик больше не доступен для изменения"
+          }
+        }
+      }
+    },
+    "Подсказка уже оценена": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подсказка уже оценена"
+          }
+        }
+      }
+    },
+    "Ссылка больше не действует": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ссылка больше не действует"
+          }
+        }
+      }
+    },
+    "Результат уже предложен": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Результат уже предложен"
+          }
+        }
+      }
+    },
+    "Результат уже подтвержден": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Результат уже подтвержден"
+          }
+        }
+      }
+    },
+    "Результат подтвержден. Можно прекратить общение": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Результат подтвержден. Можно прекратить общение"
+          }
+        }
+      }
+    },
+    "Благодарность доступна после результата": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Благодарность доступна после результата"
+          }
+        }
+      }
+    },
+    "Выберите участника результата": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выберите участника результата"
+          }
+        }
+      }
+    },
+    "Примите обновленные правила": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Примите обновленные правила"
+          }
+        }
+      }
+    },
+    "Подтвердите вход еще раз": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подтвердите вход еще раз"
+          }
+        }
+      }
+    },
+    "Проверьте заполненные поля": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверьте заполненные поля"
+          }
+        }
+      }
+    },
+    "Данные отправки изменились. Откройте форму заново": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Данные отправки изменились. Откройте форму заново"
+          }
+        }
+      }
+    },
+    "Общение прекращено": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Общение прекращено"
+          }
+        }
+      }
+    },
+    "Этот ник занят": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Этот ник занят"
+          }
+        }
+      }
+    },
+    "Действие недоступно": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Действие недоступно"
+          }
+        }
+      }
+    },
+    "Завершите регистрацию": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Завершите регистрацию"
+          }
+        }
+      }
+    },
+    "Сервер временно недоступен. Попробуйте еще раз": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сервер временно недоступен. Попробуйте еще раз"
+          }
+        }
+      }
+    },
+    "Не удалось выполнить действие. Попробуйте еще раз": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось выполнить действие. Попробуйте еще раз"
+          }
+        }
+      }
+    },
+    "Нет соединения с интернетом": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нет соединения с интернетом"
+          }
+        }
+      }
+    },
+    "Соединение прервалось. Попробуйте еще раз": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Соединение прервалось. Попробуйте еще раз"
+          }
+        }
+      }
+    },
+    "Сервер не ответил. Попробуйте еще раз": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сервер не ответил. Попробуйте еще раз"
+          }
+        }
+      }
+    },
+    "Не удалось связаться с сервером. Попробуйте еще раз": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось связаться с сервером. Попробуйте еще раз"
+          }
+        }
+      }
+    },
+    "Не удалось установить защищенное соединение": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось установить защищенное соединение"
+          }
+        }
+      }
+    },
+    "Не удалось выполнить запрос. Попробуйте еще раз": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось выполнить запрос. Попробуйте еще раз"
+          }
+        }
+      }
+    },
+    "Не удалось сохранить вход": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось сохранить вход"
+          }
+        }
+      }
+    },
+    "Не удалось восстановить вход": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось восстановить вход"
+          }
+        }
+      }
+    },
+    "Не удалось удалить данные входа": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось удалить данные входа"
+          }
+        }
+      }
+    },
+    "Нет ответа сервера": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нет ответа сервера"
+          }
+        }
+      }
+    },
+    "Не удалось загрузить данные. Обновите экран": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось загрузить данные. Обновите экран"
+          }
+        }
+      }
+    },
+    "На проверке": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На проверке"
+          }
+        }
+      }
+    },
+    "Нужно исправить": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нужно исправить"
+          }
+        }
+      }
+    },
+    "Завершено автором": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Завершено автором"
+          }
+        }
+      }
+    },
+    "Открыто": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открыто"
+          }
+        }
+      }
+    },
+    "Раскрыто": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Раскрыто"
+          }
+        }
+      }
+    },
+    "Закрыто": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Закрыто"
+          }
+        }
+      }
+    },
+    "Полезная": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Полезная"
+          }
+        }
+      }
+    },
+    "Не помогла": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не помогла"
+          }
+        }
+      }
+    },
+    "Просмотрена": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Просмотрена"
+          }
+        }
+      }
+    },
+    "Удалена": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удалена"
+          }
+        }
+      }
+    },
+    "Отправлена": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отправлена"
+          }
+        }
+      }
+    },
+    "Новая подсказка": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Новая подсказка"
+          }
+        }
+      }
+    },
+    "Подсказка оценена": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подсказка оценена"
+          }
+        }
+      }
+    },
+    "Новый отклик": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Новый отклик"
+          }
+        }
+      }
+    },
+    "Чат открыт": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Чат открыт"
+          }
+        }
+      }
+    },
+    "Начислены баллы": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Начислены баллы"
+          }
+        }
+      }
+    },
+    "Дело завершено": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Дело завершено"
+          }
+        }
+      }
+    },
+    "Новая благодарность": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Новая благодарность"
+          }
+        }
+      }
+    },
+    "Обновление по делу": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Обновление по делу"
+          }
+        }
+      }
+    },
+    "Встреча": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Встреча"
+          }
+        }
+      }
+    },
+    "Старые знакомые": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Старые знакомые"
+          }
+        }
+      }
+    },
+    "Свидетели": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Свидетели"
+          }
+        }
+      }
+    },
+    "Пропажи и находки": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пропажи и находки"
+          }
+        }
+      }
+    },
+    "Сейчас": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сейчас"
+          }
+        }
+      }
+    },
+    "Находка": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Находка"
+          }
+        }
+      }
+    },
+    "Пропажа": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пропажа"
+          }
+        }
+      }
+    },
+    "Дело": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Дело"
+          }
+        }
+      }
+    },
+    "Уведомления": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Уведомления"
+          }
+        }
+      }
+    },
+    "Чаты": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Чаты"
+          }
+        }
+      }
+    },
+    ")) раскрыто": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": ")) раскрыто"
+          }
+        }
+      }
+    },
+    "Уведомлений пока нет": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Уведомлений пока нет"
+          }
+        }
+      }
+    },
+    "Показать еще": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Показать еще"
+          }
+        }
+      }
+    },
+    "Чатов пока нет": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Чатов пока нет"
+          }
+        }
+      }
+    },
+    "Чат": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Чат"
+          }
+        }
+      }
+    },
+    "Прочитать все": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Прочитать все"
+          }
+        }
+      }
+    },
+    "Уведомление": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Уведомление"
+          }
+        }
+      }
+    },
+    "Ранние сообщения": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ранние сообщения"
+          }
+        }
+      }
+    },
+    "Сообщений пока нет": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сообщений пока нет"
+          }
+        }
+      }
+    },
+    "Сообщение удалено": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сообщение удалено"
+          }
+        }
+      }
+    },
+    "Пожаловаться": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пожаловаться"
+          }
+        }
+      }
+    },
+    "Повторить отправку": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Повторить отправку"
+          }
+        }
+      }
+    },
+    "Отправляется": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отправляется"
+          }
+        }
+      }
+    },
+    "Сообщение": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сообщение"
+          }
+        }
+      }
+    },
+    "Отправить сообщение": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отправить сообщение"
+          }
+        }
+      }
+    },
+    "Открыть дело": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открыть дело"
+          }
+        }
+      }
+    },
+    "Прекратить общение": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Прекратить общение"
+          }
+        }
+      }
+    },
+    "Заблокировать": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заблокировать"
+          }
+        }
+      }
+    },
+    "Заблокировать участника": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заблокировать участника"
+          }
+        }
+      }
+    },
+    "Пожаловаться на участника": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пожаловаться на участника"
+          }
+        }
+      }
+    },
+    "Действия с чатом": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Действия с чатом"
+          }
+        }
+      }
+    },
+    "Прекратить общение?": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Прекратить общение?"
+          }
+        }
+      }
+    },
+    "Отмена": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отмена"
+          }
+        }
+      }
+    },
+    "Открыть этот чат заново не получится.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открыть этот чат заново не получится."
+          }
+        }
+      }
+    },
+    "Вы передаете свои контакты или материалы?": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вы передаете свои контакты или материалы?"
+          }
+        }
+      }
+    },
+    "Это мои данные": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это мои данные"
+          }
+        }
+      }
+    },
+    "Продолжить с почтой": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Продолжить с почтой"
+          }
+        }
+      }
+    },
+    "Код из письма": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Код из письма"
+          }
+        }
+      }
+    },
+    "Код": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Код"
+          }
+        }
+      }
+    },
+    "Отправляем код": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отправляем код"
+          }
+        }
+      }
+    },
+    "Не удалось отправить письмо": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось отправить письмо"
+          }
+        }
+      }
+    },
+    "Войти": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Войти"
+          }
+        }
+      }
+    },
+    "Отправить код снова": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отправить код снова"
+          }
+        }
+      }
+    },
+    "Изменить почту": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Изменить почту"
+          }
+        }
+      }
+    },
+    "Вход с паролем": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вход с паролем"
+          }
+        }
+      }
+    },
+    "Вход с почтой": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вход с почтой"
+          }
+        }
+      }
+    },
+    "Электронная почта": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Электронная почта"
+          }
+        }
+      }
+    },
+    "Пароль": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пароль"
+          }
+        }
+      }
+    },
+    "Получить код": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Получить код"
+          }
+        }
+      }
+    },
+    "Правила": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Правила"
+          }
+        }
+      }
+    },
+    "Конфиденциальность": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Конфиденциальность"
+          }
+        }
+      }
+    },
+    "Войти по коду": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Войти по коду"
+          }
+        }
+      }
+    },
+    "Войти с паролем": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Войти с паролем"
+          }
+        }
+      }
+    },
+    "Ник": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ник"
+          }
+        }
+      }
+    },
+    "Ник свободен": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ник свободен"
+          }
+        }
+      }
+    },
+    "Ник занят": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ник занят"
+          }
+        }
+      }
+    },
+    "Город": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Город"
+          }
+        }
+      }
+    },
+    "Алматы": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Алматы"
+          }
+        }
+      }
+    },
+    "Район": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Район"
+          }
+        }
+      }
+    },
+    "Выбрать": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выбрать"
+          }
+        }
+      }
+    },
+    "Мне исполнилось 18 лет": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Мне исполнилось 18 лет"
+          }
+        }
+      }
+    },
+    "Принимаю правила": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Принимаю правила"
+          }
+        }
+      }
+    },
+    "Правила сообщества": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Правила сообщества"
+          }
+        }
+      }
+    },
+    "Продолжить": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Продолжить"
+          }
+        }
+      }
+    },
+    "Ваш профиль": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ваш профиль"
+          }
+        }
+      }
+    },
+    "Выйти": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выйти"
+          }
+        }
+      }
+    },
+    "Принимаю обновленные правила": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Принимаю обновленные правила"
+          }
+        }
+      }
+    },
+    "Правила обновились": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Правила обновились"
+          }
+        }
+      }
+    },
+    "Подсказки": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подсказки"
+          }
+        }
+      }
+    },
+    "Отклики": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отклики"
+          }
+        }
+      }
+    },
+    "Подтвердить результат": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подтвердить результат"
+          }
+        }
+      }
+    },
+    "Поблагодарить помощника": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поблагодарить помощника"
+          }
+        }
+      }
+    },
+    "Помочь": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Помочь"
+          }
+        }
+      }
+    },
+    "В отслеживаемых": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В отслеживаемых"
+          }
+        }
+      }
+    },
+    "Следить за делом": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Следить за делом"
+          }
+        }
+      }
+    },
+    "Поделиться делом": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поделиться делом"
+          }
+        }
+      }
+    },
+    "Комментарии": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Комментарии"
+          }
+        }
+      }
+    },
+    "Комментариев пока нет": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Комментариев пока нет"
+          }
+        }
+      }
+    },
+    "Автор дела": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Автор дела"
+          }
+        }
+      }
+    },
+    "Полезный": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Полезный"
+          }
+        }
+      }
+    },
+    "Отметить полезным": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отметить полезным"
+          }
+        }
+      }
+    },
+    "Удалить": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удалить"
+          }
+        }
+      }
+    },
+    "Действия с комментарием": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Действия с комментарием"
+          }
+        }
+      }
+    },
+    "Еще комментарии": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Еще комментарии"
+          }
+        }
+      }
+    },
+    "Комментарий": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Комментарий"
+          }
+        }
+      }
+    },
+    "Отправить комментарий": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отправить комментарий"
+          }
+        }
+      }
+    },
+    "Редактировать": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Редактировать"
+          }
+        }
+      }
+    },
+    "Закрыть без результата": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Закрыть без результата"
+          }
+        }
+      }
+    },
+    "Архивировать": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Архивировать"
+          }
+        }
+      }
+    },
+    "Заблокировать автора": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заблокировать автора"
+          }
+        }
+      }
+    },
+    "Действия с делом": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Действия с делом"
+          }
+        }
+      }
+    },
+    "Закрыть дело без результата?": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Закрыть дело без результата?"
+          }
+        }
+      }
+    },
+    "Заблокировать автора?": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заблокировать автора?"
+          }
+        }
+      }
+    },
+    "Общение по общим делам будет прекращено.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Общение по общим делам будет прекращено."
+          }
+        }
+      }
+    },
+    "Я свидетель": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Я свидетель"
+          }
+        }
+      }
+    },
+    "Это мое": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это мое"
+          }
+        }
+      }
+    },
+    "Я нашел": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Я нашел"
+          }
+        }
+      }
+    },
+    "Это я": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это я"
+          }
+        }
+      }
+    },
+    "Подтверждение возврата": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подтверждение возврата"
+          }
+        }
+      }
+    },
+    "Отменить предложение": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отменить предложение"
+          }
+        }
+      }
+    },
+    "Подтверждаю возврат": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подтверждаю возврат"
+          }
+        }
+      }
+    },
+    "Возврат не состоялся": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Возврат не состоялся"
+          }
+        }
+      }
+    },
+    "Личные данные": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Личные данные"
+          }
+        }
+      }
+    },
+    "Преследование": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Преследование"
+          }
+        }
+      }
+    },
+    "Несовершеннолетний": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Несовершеннолетний"
+          }
+        }
+      }
+    },
+    "Ложная подсказка": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ложная подсказка"
+          }
+        }
+      }
+    },
+    "Спам": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Спам"
+          }
+        }
+      }
+    },
+    "Оскорбления или угрозы": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Оскорбления или угрозы"
+          }
+        }
+      }
+    },
+    "Другое": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Другое"
+          }
+        }
+      }
+    },
+    "Жалоба отправлена на проверку": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Жалоба отправлена на проверку"
+          }
+        }
+      }
+    },
+    "Причина": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Причина"
+          }
+        }
+      }
+    },
+    "Подробности": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подробности"
+          }
+        }
+      }
+    },
+    "Отправить жалобу": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отправить жалобу"
+          }
+        }
+      }
+    },
+    "Жалоба": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Жалоба"
+          }
+        }
+      }
+    },
+    "Готово": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Готово"
+          }
+        }
+      }
+    },
+    "Подготовка фото": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подготовка фото"
+          }
+        }
+      }
+    },
+    "Добавить фото": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Добавить фото"
+          }
+        }
+      }
+    },
+    "Не удалось открыть фото. Выберите другой снимок.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось открыть фото. Выберите другой снимок."
+          }
+        }
+      }
+    },
+    "Загрузить фото": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Загрузить фото"
+          }
+        }
+      }
+    },
+    "Категория": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Категория"
+          }
+        }
+      }
+    },
+    "Объявление": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Объявление"
+          }
+        }
+      }
+    },
+    "Потерял": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Потерял"
+          }
+        }
+      }
+    },
+    "Нашел": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нашел"
+          }
+        }
+      }
+    },
+    "Кого или что": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Кого или что"
+          }
+        }
+      }
+    },
+    "Вещь": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вещь"
+          }
+        }
+      }
+    },
+    "Питомец": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Питомец"
+          }
+        }
+      }
+    },
+    "Что произошло": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Что произошло"
+          }
+        }
+      }
+    },
+    "Опишите вещь или питомца": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Опишите вещь или питомца"
+          }
+        }
+      }
+    },
+    "Расскажите о событии": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Расскажите о событии"
+          }
+        }
+      }
+    },
+    "Приметы и детали": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Приметы и детали"
+          }
+        }
+      }
+    },
+    "Изменить фотографии": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Изменить фотографии"
+          }
+        }
+      }
+    },
+    "Где": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Где"
+          }
+        }
+      }
+    },
+    "Район события": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Район события"
+          }
+        }
+      }
+    },
+    "Место на карте выбрано": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Место на карте выбрано"
+          }
+        }
+      }
+    },
+    "Выбрать место на карте": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выбрать место на карте"
+          }
+        }
+      }
+    },
+    "Когда": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Когда"
+          }
+        }
+      }
+    },
+    "Изменить проверочный вопрос": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Изменить проверочный вопрос"
+          }
+        }
+      }
+    },
+    "Удалить проверочный вопрос": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удалить проверочный вопрос"
+          }
+        }
+      }
+    },
+    "Проверочный вопрос": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверочный вопрос"
+          }
+        }
+      }
+    },
+    "Ответ": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ответ"
+          }
+        }
+      }
+    },
+    "Проверка обстоятельств": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверка обстоятельств"
+          }
+        }
+      }
+    },
+    "Ответ виден только вам до публикации. Не включайте его в описание.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ответ виден только вам до публикации. Не включайте его в описание."
+          }
+        }
+      }
+    },
+    "Анонимно": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Анонимно"
+          }
+        }
+      }
+    },
+    "Ищу совершеннолетнего и не обхожу отказ в общении": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ищу совершеннолетнего и не обхожу отказ в общении"
+          }
+        }
+      }
+    },
+    "Правила публикации": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Правила публикации"
+          }
+        }
+      }
+    },
+    "Новое дело": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Новое дело"
+          }
+        }
+      }
+    },
+    "Редактирование": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Редактирование"
+          }
+        }
+      }
+    },
+    "Опубликовать": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Опубликовать"
+          }
+        }
+      }
+    },
+    "Сохранить": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохранить"
+          }
+        }
+      }
+    },
+    "Закрыть дело?": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Закрыть дело?"
+          }
+        }
+      }
+    },
+    "Сохранить черновик": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохранить черновик"
+          }
+        }
+      }
+    },
+    "Удалить черновик": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удалить черновик"
+          }
+        }
+      }
+    },
+    "Не сохранять изменения": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не сохранять изменения"
+          }
+        }
+      }
+    },
+    "Не удалось сохранить черновик": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось сохранить черновик"
+          }
+        }
+      }
+    },
+    "Место события": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Место события"
+          }
+        }
+      }
+    },
+    "Выбрать точку": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выбрать точку"
+          }
+        }
+      }
+    },
+    "Для вас": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Для вас"
+          }
+        }
+      }
+    },
+    "Холодные дела": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Холодные дела"
+          }
+        }
+      }
+    },
+    "Фильтры": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Фильтры"
+          }
+        }
+      }
+    },
+    "По этим фильтрам дел нет": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "По этим фильтрам дел нет"
+          }
+        }
+      }
+    },
+    "Сбросить фильтры": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сбросить фильтры"
+          }
+        }
+      }
+    },
+    "Поиск дел": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поиск дел"
+          }
+        }
+      }
+    },
+    "Все районы": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Все районы"
+          }
+        }
+      }
+    },
+    "Статус": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Статус"
+          }
+        }
+      }
+    },
+    "Все": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Все"
+          }
+        }
+      }
+    },
+    "Открытые": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открытые"
+          }
+        }
+      }
+    },
+    "Раскрытые": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Раскрытые"
+          }
+        }
+      }
+    },
+    "Ваше дело": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ваше дело"
+          }
+        }
+      }
+    },
+    "≈ %.1f км": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "≈ %.1f км"
+          }
+        }
+      }
+    },
+    "Дел пока нет": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Дел пока нет"
+          }
+        }
+      }
+    },
+    "Очевидец": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Очевидец"
+          }
+        }
+      }
+    },
+    "Следопыт": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Следопыт"
+          }
+        }
+      }
+    },
+    "Сыщик": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сыщик"
+          }
+        }
+      }
+    },
+    "Детектив": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Детектив"
+          }
+        }
+      }
+    },
+    "Инспектор": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Инспектор"
+          }
+        }
+      }
+    },
+    "Легенда Niti": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Легенда Niti"
+          }
+        }
+      }
+    },
+    "Источник": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Источник"
+          }
+        }
+      }
+    },
+    "Видел лично": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Видел лично"
+          }
+        }
+      }
+    },
+    "Живу или работаю рядом": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Живу или работаю рядом"
+          }
+        }
+      }
+    },
+    "Знаю человека лично": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Знаю человека лично"
+          }
+        }
+      }
+    },
+    "Знаю обстоятельства": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Знаю обстоятельства"
+          }
+        }
+      }
+    },
+    "Видел пост или материалы": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Видел пост или материалы"
+          }
+        }
+      }
+    },
+    "Подсказка": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подсказка"
+          }
+        }
+      }
+    },
+    "Передаю свои контакты или материалы": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Передаю свои контакты или материалы"
+          }
+        }
+      }
+    },
+    "Текст увидит автор дела. Не передавайте чужие контакты без согласия.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Текст увидит автор дела. Не передавайте чужие контакты без согласия."
+          }
+        }
+      }
+    },
+    "Отправить": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отправить"
+          }
+        }
+      }
+    },
+    "Отправить и поделиться": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отправить и поделиться"
+          }
+        }
+      }
+    },
+    "Приватная подсказка": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Приватная подсказка"
+          }
+        }
+      }
+    },
+    "Не удалось получить ссылку": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось получить ссылку"
+          }
+        }
+      }
+    },
+    "Подсказок пока нет": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подсказок пока нет"
+          }
+        }
+      }
+    },
+    "Изменить": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Изменить"
+          }
+        }
+      }
+    },
+    "Мои подсказки": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Мои подсказки"
+          }
+        }
+      }
+    },
+    "Контекст для автора": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Контекст для автора"
+          }
+        }
+      }
+    },
+    "Контакт": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Контакт"
+          }
+        }
+      }
+    },
+    "Хочу связаться": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Хочу связаться"
+          }
+        }
+      }
+    },
+    "Это я, но не хочу контакта": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это я, но не хочу контакта"
+          }
+        }
+      }
+    },
+    "Согласен открыть чат с автором": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Согласен открыть чат с автором"
+          }
+        }
+      }
+    },
+    "Чат откроется, когда автор примет отклик и согласится на общение.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Чат откроется, когда автор примет отклик и согласится на общение."
+          }
+        }
+      }
+    },
+    "Ваш профиль останется скрыт. Дело завершает автор.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ваш профиль останется скрыт. Дело завершает автор."
+          }
+        }
+      }
+    },
+    "Отправить отклик": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отправить отклик"
+          }
+        }
+      }
+    },
+    "Отклик": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отклик"
+          }
+        }
+      }
+    },
+    "Откликов пока нет": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Откликов пока нет"
+          }
+        }
+      }
+    },
+    "Вопрос изменен": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вопрос изменен"
+          }
+        }
+      }
+    },
+    "Ответ совпал": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ответ совпал"
+          }
+        }
+      }
+    },
+    "Без проверочного вопроса": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Без проверочного вопроса"
+          }
+        }
+      }
+    },
+    "Без контакта": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Без контакта"
+          }
+        }
+      }
+    },
+    "Принять и открыть чат": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Принять и открыть чат"
+          }
+        }
+      }
+    },
+    "Принять": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Принять"
+          }
+        }
+      }
+    },
+    "Отклонить": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отклонить"
+          }
+        }
+      }
+    },
+    "Открыть чат": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открыть чат"
+          }
+        }
+      }
+    },
+    "Отклонить отклик": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отклонить отклик"
+          }
+        }
+      }
+    },
+    "Отозвать отклик": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отозвать отклик"
+          }
+        }
+      }
+    },
+    "Мои отклики": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Мои отклики"
+          }
+        }
+      }
+    },
+    "Ожидает решения": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ожидает решения"
+          }
+        }
+      }
+    },
+    "Принят": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Принят"
+          }
+        }
+      }
+    },
+    "Отклонен": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отклонен"
+          }
+        }
+      }
+    },
+    "Отозван": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отозван"
+          }
+        }
+      }
+    },
+    "Истек": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Истек"
+          }
+        }
+      }
+    },
+    "Недействителен": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Недействителен"
+          }
+        }
+      }
+    },
+    "Результат получен вне приложения": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Результат получен вне приложения"
+          }
+        }
+      }
+    },
+    "Результат": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Результат"
+          }
+        }
+      }
+    },
+    "Найден, контакт состоялся": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Найден, контакт состоялся"
+          }
+        }
+      }
+    },
+    "Найден, без контакта": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Найден, без контакта"
+          }
+        }
+      }
+    },
+    "Нужная информация получена": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нужная информация получена"
+          }
+        }
+      }
+    },
+    "Возврат состоялся": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Возврат состоялся"
+          }
+        }
+      }
+    },
+    "Принятый отклик": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Принятый отклик"
+          }
+        }
+      }
+    },
+    "Без отклика": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Без отклика"
+          }
+        }
+      }
+    },
+    "Отклик без контакта": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отклик без контакта"
+          }
+        }
+      }
+    },
+    "Основная подсказка": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Основная подсказка"
+          }
+        }
+      }
+    },
+    "Без награды помощнику": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Без награды помощнику"
+          }
+        }
+      }
+    },
+    "Возврат также подтвердит второй участник.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Возврат также подтвердит второй участник."
+          }
+        }
+      }
+    },
+    "Результат дела": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Результат дела"
+          }
+        }
+      }
+    },
+    "Помощник": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Помощник"
+          }
+        }
+      }
+    },
+    "Благодарность": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Благодарность"
+          }
+        }
+      }
+    },
+    "Отправить на согласование": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отправить на согласование"
+          }
+        }
+      }
+    },
+    "Искать в этой области": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Искать в этой области"
+          }
+        }
+      }
+    },
+    "Использовать мою геопозицию": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Использовать мою геопозицию"
+          }
+        }
+      }
+    },
+    "Дела рядом": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Дела рядом"
+          }
+        }
+      }
+    },
+    "Свернуть список": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Свернуть список"
+          }
+        }
+      }
+    },
+    "Развернуть список": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Развернуть список"
+          }
+        }
+      }
+    },
+    "Радиус": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Радиус"
+          }
+        }
+      }
+    },
+    "1 км": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 км"
+          }
+        }
+      }
+    },
+    "2 км": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2 км"
+          }
+        }
+      }
+    },
+    "5 км": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5 км"
+          }
+        }
+      }
+    },
+    "Поблизости дел нет": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поблизости дел нет"
+          }
+        }
+      }
+    },
+    "Доступ к геопозиции": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Доступ к геопозиции"
+          }
+        }
+      }
+    },
+    "Открыть настройки": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открыть настройки"
+          }
+        }
+      }
+    },
+    "Разрешите геопозицию в настройках iPhone или выберите место на карте.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Разрешите геопозицию в настройках iPhone или выберите место на карте."
+          }
+        }
+      }
+    },
+    ")) баллов": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": ")) баллов"
+          }
+        }
+      }
+    },
+    "Раскрытий": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Раскрытий"
+          }
+        }
+      }
+    },
+    "Подсказок": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подсказок"
+          }
+        }
+      }
+    },
+    "Полезных": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Полезных"
+          }
+        }
+      }
+    },
+    ")) оценок": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": ")) оценок"
+          }
+        }
+      }
+    },
+    "Репутация: недостаточно данных": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Репутация: недостаточно данных"
+          }
+        }
+      }
+    },
+    "Мои дела": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Мои дела"
+          }
+        }
+      }
+    },
+    "Отслеживаемые": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отслеживаемые"
+          }
+        }
+      }
+    },
+    "Звания и значки": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Звания и значки"
+          }
+        }
+      }
+    },
+    "Битва районов": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Битва районов"
+          }
+        }
+      }
+    },
+    "История баллов": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "История баллов"
+          }
+        }
+      }
+    },
+    "Благодарности": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Благодарности"
+          }
+        }
+      }
+    },
+    "Сложные дела": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сложные дела"
+          }
+        }
+      }
+    },
+    "Помочь модерации": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Помочь модерации"
+          }
+        }
+      }
+    },
+    "Настройки": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Настройки"
+          }
+        }
+      }
+    },
+    "Начальный уровень": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Начальный уровень"
+          }
+        }
+      }
+    },
+    "Одна полезная подсказка или раскрытие": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Одна полезная подсказка или раскрытие"
+          }
+        }
+      }
+    },
+    "5 подтвержденных раскрытий": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5 подтвержденных раскрытий"
+          }
+        }
+      }
+    },
+    "15 раскрытий · Сложные дела": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "15 раскрытий · Сложные дела"
+          }
+        }
+      }
+    },
+    "40 раскрытий · Помощь модерации": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "40 раскрытий · Помощь модерации"
+          }
+        }
+      }
+    },
+    "100 подтвержденных раскрытий": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "100 подтвержденных раскрытий"
+          }
+        }
+      }
+    },
+    "Звания": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Звания"
+          }
+        }
+      }
+    },
+    "Значки": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Значки"
+          }
+        }
+      }
+    },
+    "Значков пока нет": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Значков пока нет"
+          }
+        }
+      }
+    },
+    "Шерлок района": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Шерлок района"
+          }
+        }
+      }
+    },
+    "Победитель месячного рейтинга района. Титул действует следующий месяц.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Победитель месячного рейтинга района. Титул действует следующий месяц."
+          }
+        }
+      }
+    },
+    "Предыдущий месяц": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Предыдущий месяц"
+          }
+        }
+      }
+    },
+    "Следующий месяц": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Следующий месяц"
+          }
+        }
+      }
+    },
+    "Районы": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Районы"
+          }
+        }
+      }
+    },
+    "Участники района": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Участники района"
+          }
+        }
+      }
+    },
+    "Пока нет участников в рейтинге": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пока нет участников в рейтинге"
+          }
+        }
+      }
+    },
+    "При равных баллах учитываются раскрытия за месяц, время достижения результата и стабильный порядок участников.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "При равных баллах учитываются раскрытия за месяц, время достижения результата и стабильный порядок участников."
+          }
+        }
+      }
+    },
+    "Начислений пока нет": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Начислений пока нет"
+          }
+        }
+      }
+    },
+    "Полезная подсказка": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Полезная подсказка"
+          }
+        }
+      }
+    },
+    "Полезный комментарий": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Полезный комментарий"
+          }
+        }
+      }
+    },
+    "Помощь в раскрытии": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Помощь в раскрытии"
+          }
+        }
+      }
+    },
+    "Контакт состоялся": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Контакт состоялся"
+          }
+        }
+      }
+    },
+    "Решение модерации": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Решение модерации"
+          }
+        }
+      }
+    },
+    "Коррекция начисления": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Коррекция начисления"
+          }
+        }
+      }
+    },
+    "Начисление по делу": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Начисление по делу"
+          }
+        }
+      }
+    },
+    "Благодарностей пока нет": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Благодарностей пока нет"
+          }
+        }
+      }
+    },
+    "Снять с публикации": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Снять с публикации"
+          }
+        }
+      }
+    },
+    "Сохранить профиль": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохранить профиль"
+          }
+        }
+      }
+    },
+    "Тема": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Тема"
+          }
+        }
+      }
+    },
+    "Системная": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Системная"
+          }
+        }
+      }
+    },
+    "Светлая": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Светлая"
+          }
+        }
+      }
+    },
+    "Темная": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Темная"
+          }
+        }
+      }
+    },
+    "Заблокированные": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заблокированные"
+          }
+        }
+      }
+    },
+    "Мои жалобы и решения": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Мои жалобы и решения"
+          }
+        }
+      }
+    },
+    "Поддержка": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поддержка"
+          }
+        }
+      }
+    },
+    "Выйти со всех устройств": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выйти со всех устройств"
+          }
+        }
+      }
+    },
+    "Удалить аккаунт": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удалить аккаунт"
+          }
+        }
+      }
+    },
+    "Выйти со всех устройств?": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выйти со всех устройств?"
+          }
+        }
+      }
+    },
+    "Новый пароль": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Новый пароль"
+          }
+        }
+      }
+    },
+    "Повторите пароль": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Повторите пароль"
+          }
+        }
+      }
+    },
+    "От 15 до 128 символов": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "От 15 до 128 символов"
+          }
+        }
+      }
+    },
+    "Сохранить пароль": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохранить пароль"
+          }
+        }
+      }
+    },
+    "Подтверждение входа": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подтверждение входа"
+          }
+        }
+      }
+    },
+    "Текущий пароль": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Текущий пароль"
+          }
+        }
+      }
+    },
+    "Получить код подтверждения": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Получить код подтверждения"
+          }
+        }
+      }
+    },
+    "Подтвердить по коду": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подтвердить по коду"
+          }
+        }
+      }
+    },
+    "Подтвердить паролем": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подтвердить паролем"
+          }
+        }
+      }
+    },
+    "Не удалось подтвердить вход": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось подтвердить вход"
+          }
+        }
+      }
+    },
+    "Баллы и звания": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Баллы и звания"
+          }
+        }
+      }
+    },
+    "Модерация": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Модерация"
+          }
+        }
+      }
+    },
+    "Новые дела района": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Новые дела района"
+          }
+        }
+      }
+    },
+    "Отслеживаемые дела": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отслеживаемые дела"
+          }
+        }
+      }
+    },
+    "Разрешить push-уведомления": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Разрешить push-уведомления"
+          }
+        }
+      }
+    },
+    "Заблокированных нет": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заблокированных нет"
+          }
+        }
+      }
+    },
+    "Участник дела": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Участник дела"
+          }
+        }
+      }
+    },
+    "Разблокировать": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Разблокировать"
+          }
+        }
+      }
+    },
+    "Профиль, дела и ваши сообщения будут скрыты сразу, затем удалены. Восстановить аккаунт не получится.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Профиль, дела и ваши сообщения будут скрыты сразу, затем удалены. Восстановить аккаунт не получится."
+          }
+        }
+      }
+    },
+    "Удаление аккаунта": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удаление аккаунта"
+          }
+        }
+      }
+    },
+    "Не удалось получить статус удаления": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось получить статус удаления"
+          }
+        }
+      }
+    },
+    "Аккаунт удален": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Аккаунт удален"
+          }
+        }
+      }
+    },
+    "Профиль и публикации скрыты. Удаление данных продолжается.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Профиль и публикации скрыты. Удаление данных продолжается."
+          }
+        }
+      }
+    },
+    "Решение и апелляция": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Решение и апелляция"
+          }
+        }
+      }
+    },
+    "Аккаунт": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Аккаунт"
+          }
+        }
+      }
+    },
+    "Решения": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Решения"
+          }
+        }
+      }
+    },
+    "Решений пока нет": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Решений пока нет"
+          }
+        }
+      }
+    },
+    "Подать апелляцию": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подать апелляцию"
+          }
+        }
+      }
+    },
+    "Апелляции": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Апелляции"
+          }
+        }
+      }
+    },
+    "Апелляций пока нет": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Апелляций пока нет"
+          }
+        }
+      }
+    },
+    "Мои жалобы": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Мои жалобы"
+          }
+        }
+      }
+    },
+    "Жалоб пока нет": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Жалоб пока нет"
+          }
+        }
+      }
+    },
+    "На рассмотрении": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На рассмотрении"
+          }
+        }
+      }
+    },
+    "Решение принято": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Решение принято"
+          }
+        }
+      }
+    },
+    "Отклонено": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отклонено"
+          }
+        }
+      }
+    },
+    "Рассмотрено": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Рассмотрено"
+          }
+        }
+      }
+    },
+    "Причина апелляции": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Причина апелляции"
+          }
+        }
+      }
+    },
+    "Отправить апелляцию": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отправить апелляцию"
+          }
+        }
+      }
+    },
+    "Апелляция": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Апелляция"
+          }
+        }
+      }
+    },
+    "Заданий пока нет": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заданий пока нет"
+          }
+        }
+      }
+    },
+    "Есть нарушение": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Есть нарушение"
+          }
+        }
+      }
+    },
+    "Нарушения не вижу": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нарушения не вижу"
+          }
+        }
+      }
+    },
+    "Недостаточно контекста": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Недостаточно контекста"
+          }
+        }
+      }
+    },
+    "Подтвержденных раскрытий": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подтвержденных раскрытий"
+          }
+        }
+      }
+    },
+    "Полезных подсказок": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Полезных подсказок"
+          }
+        }
+      }
+    },
+    "Действия с профилем": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Действия с профилем"
+          }
+        }
+      }
+    },
+    "Заблокировать участника?": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заблокировать участника?"
+          }
+        }
+      }
+    },
+    "Участник заблокирован": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Участник заблокирован"
+          }
+        }
+      }
+    },
+    "Карта": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Карта"
+          }
+        }
+      }
+    },
+    "Потеряли или нашли?": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Потеряли или нашли?"
+          }
+        }
+      }
+    },
+    "Что случилось рядом": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Что случилось рядом"
+          }
+        }
+      }
+    },
+    "Узнали пропажу?": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Узнали пропажу?"
+          }
+        }
+      }
+    },
+    "Добавьте фото и отметьте место, где в последний раз видели вещь или питомца.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Добавьте фото и отметьте место, где в последний раз видели вещь или питомца."
+          }
+        }
+      }
+    },
+    "Передвиньте карту и выберите радиус поиска. Объявления появятся под картой.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Передвиньте карту и выберите радиус поиска. Объявления появятся под картой."
+          }
+        }
+      }
+    },
+    "Отправьте подсказку автору. Переписку можно открыть по обоюдному согласию.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отправьте подсказку автору. Переписку можно открыть по обоюдному согласию."
+          }
+        }
+      }
+    },
+    "О приложении": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "О приложении"
+          }
+        }
+      }
+    },
+    "%lld баллов": {
+      "localizations": {
+        "ru": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld балл"
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld балла"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld баллов"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld балла"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld оценок": {
+      "localizations": {
+        "ru": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld оценка"
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld оценки"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld оценок"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld оценки"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

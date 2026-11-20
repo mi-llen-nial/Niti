@@ -1,0 +1,15 @@
+services:
+  db:
+    platform: linux/amd64
+    volumes:
+      - ./infra/20-test-database.sql:/docker-entrypoint-initdb.d/20-test-database.sql:ro
+    ports:
+      - '127.0.0.1:55432:5432'
+  api:
+    ports:
+      - '127.0.0.1:8000:8000'
+  mailpit:
+    ports:
+      - '127.0.0.1:8025:8025'
+      - '127.0.0.1:11025:1025'
+

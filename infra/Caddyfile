@@ -1,0 +1,40 @@
+{
+    servers {
+        timeouts {
+            read_header 10s
+            read_body 15s
+            write 30s
+            idle 120s
+        }
+    }
+}
+
+{$PUBLIC_HOST} {
+    @caseCreate {
+        method POST
+        path /v1/cases
+    }
+    @caseEdit {
+        method PATCH
+        path_regexp ^/v1/cases/[0-9a-fA-F-]{36}$
+    }
+    request_body @caseCreate {
+        max_size 1048576
+    }
+    request_body @caseEdit {
+        max_size 1048576
+    }
+    # The API enforces 128 KiB on other routes, including chunked requests.
+    header {
+        X-Content-Type-Options nosniff
+        Referrer-Policy no-referrer
+        -Server
+    }
+    reverse_proxy api:8000 {
+        transport http {
+            dial_timeout 3s
+            response_header_timeout 20s
+        }
+    }
+}
+

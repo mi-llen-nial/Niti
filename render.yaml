@@ -1,0 +1,63 @@
+# Free staging only. No paid database, worker, disk, cron or keepalive service.
+# Supply TWO direct TLS Neon connection URLs from separate Free projects.
+services:
+  - type: web
+    # Existing service identity and onrender.com URL; not the display brand.
+    name: findudu-preview
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    dockerCommand: python -m app.hosting.free_preview
+    autoDeployTrigger: 'off'
+    healthCheckPath: /health/ready
+    envVars:
+      - key: APP_ENV
+        value: staging
+      - key: HOSTING_MODE
+        value: free_preview
+      - key: DEV_SEED_ENABLED
+        value: 'false'
+      - key: DATABASE_URL
+        sync: false
+      - key: DELETION_JOURNAL_DATABASE_URL
+        sync: false
+      - key: DATABASE_POOL_SIZE
+        value: '2'
+      - key: DATABASE_MAX_OVERFLOW
+        value: '1'
+      - key: WORKER_POLL_SECONDS
+        value: '2'
+      - key: JWT_SIGNING_KEY
+        generateValue: true
+      - key: OTP_PEPPER
+        generateValue: true
+      - key: ANSWER_PEPPER
+        generateValue: true
+      - key: OUTBOX_ENCRYPTION_KEY
+        generateValue: true
+      - key: PRIVATE_DATA_ENCRYPTION_KEY
+        generateValue: true
+      - key: EMAIL_PROVIDER
+        value: resend
+      - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+      - key: SUPPORT_EMAIL
+        sync: false
+      - key: LEGAL_OPERATOR_NAME
+        value: metrix
+      - key: APPLE_TEAM_ID
+        sync: false
+      - key: IOS_BUNDLE_ID
+        sync: false
+      - key: IOS_APPLICATION_IDENTIFIER
+        sync: false
+      - key: APNS_ENABLED
+        value: 'false'
+      - key: APNS_ENVIRONMENT
+        value: production
+      - key: DELETION_JOURNAL_PATH
+        value: /tmp/deletions.jsonl

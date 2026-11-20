@@ -1,0 +1,6 @@
+// Copy to DebugDevice.local.xcconfig for physical-device Debug runs.
+// Simulator keeps the local API. Release uses Distribution.local.xcconfig.
+API_BASE_URL[sdk=iphoneos*] = https:/$()/findudu-preview.onrender.com
+PUBLIC_WEB_URL[sdk=iphoneos*] = https:/$()/findudu-preview.onrender.com
+API_REQUEST_TIMEOUT[sdk=iphoneos*] = 120
+NITI_TEAM_ID[sdk=iphoneos*] = A48N5PU8DJ

@@ -1,0 +1,92 @@
+# Stable Compose namespace keeps the existing database and journal volumes.
+name: findudu
+
+x-app: &app
+  image: niti-backend:local
+  build:
+    context: ./backend
+  env_file: ${NITI_ENV_FILE:-${FINDUDU_ENV_FILE:-.env}}
+  environment: &app-env
+    DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+    TEST_DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/findudu_test
+    SMTP_HOST: mailpit
+    SMTP_PORT: 1025
+    DELETION_JOURNAL_PATH: /data/deletions.jsonl
+  volumes:
+    - deletion_journal:/data
+  restart: unless-stopped
+
+services:
+  db:
+    image: postgis/postgis:16-3.7
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - database:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+  migrate:
+    <<: *app
+    command: [alembic, upgrade, head]
+    restart: 'no'
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    <<: *app
+    command: [uvicorn, app.main:app, --host, 0.0.0.0, --port, '8000', --no-access-log]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready',timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  worker:
+    <<: *app
+    command: [python, -m, app.jobs.worker]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  mailpit:
+    image: axllent/mailpit:v1.27.4
+    profiles: [dev]
+    environment:
+      MP_MAX_MESSAGES: 500
+      MP_DATABASE: /data/mailpit.db
+    volumes:
+      - mail:/data
+    restart: unless-stopped
+
+  proxy:
+    image: caddy:2.10.2-alpine
+    profiles: [deployment]
+    environment:
+      PUBLIC_HOST: ${PUBLIC_HOST:-localhost}
+    ports:
+      - '80:80'
+      - '443:443'
+    volumes:
+      - ./infra/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy:/data
+    depends_on:
+      - api
+    restart: unless-stopped
+
+volumes:
+  database:
+  mail:
+  deletion_journal:
+  caddy:
+

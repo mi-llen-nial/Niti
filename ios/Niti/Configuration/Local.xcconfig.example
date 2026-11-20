@@ -1,0 +1,16 @@
+// Copy to Local.xcconfig; use addresses and identifiers you control.
+// URL slashes are written this way because // starts an xcconfig comment.
+API_BASE_URL = https:/$()/api.example.invalid
+PUBLIC_WEB_URL = https:/$()/example.invalid
+NITI_BUNDLE_ID = app.findudu.ios
+NITI_TEAM_ID =
+
+// Universal Links: set the verified HTTPS domain and use Links.entitlements.
+// NITI_ASSOCIATED_DOMAIN = example.invalid
+// NITI_ENTITLEMENTS = Niti/Configuration/Links.entitlements
+
+// For both Universal Links and APNs, enable capabilities on the App ID and
+// use a matching provisioning profile, then select Connected.entitlements.
+// NITI_ENTITLEMENTS = Niti/Configuration/Connected.entitlements
+// APNS_ENABLED = YES
+// APNS_ENVIRONMENT = development

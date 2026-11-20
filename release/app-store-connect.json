@@ -1,0 +1,74 @@
+{
+  "status": "metadata_prepared_not_submitted",
+  "platform": "IOS",
+  "name": "Niti",
+  "bundleId": "app.findudu.ios",
+  "sku": "findudu-ios",
+  "primaryLocale": "ru",
+  "version": "1.0.0",
+  "buildNumber": "4",
+  "betaAppDescription": "Niti — городское сообщество взаимной помощи. Публикуйте истории о встречах и потерянных вещах, оставляйте подсказки и подтверждайте результаты. Личная переписка открывается только по взаимному согласию.",
+  "whatToTest": "Название Niti, сохранение существующего входа и черновиков после обновления, старые ссылки findudu:// и новые niti://, восстановление сессии после перезапуска.",
+  "feedbackEmail": "it@metrix.com.ai",
+  "privacyPolicyUrl": "https://findudu-preview.onrender.com/privacy",
+  "supportUrl": "https://findudu-preview.onrender.com/support",
+  "reviewContact": {
+    "firstName": "Aktan",
+    "lastName": "Artyshov",
+    "email": "officialmoosun@gmail.com",
+    "phone": "+77022849748"
+  },
+  "reviewAccount": {
+    "email": "officialmoosun+findudu-review@gmail.com",
+    "passwordFile": ".runtime/apple-review-password.txt",
+    "signInInstructions": "Продолжить с почтой → Войти с паролем → email и пароль демо-аккаунта."
+  },
+  "reviewNotes": "Niti is an 18+ local community app for voluntary help. Points are non-monetary; there are no purchases. On the first screen tap Продолжить с почтой (Continue with email), then Войти с паролем (Sign in with password). Use the provided demo email and password. Password login does not require access to an email inbox or a one-time code. The demo is an ordinary user account with the same permissions and server checks as other users. Reporting and blocking are available from content menus. Chat opens only after both parties consent. Account deletion is in Profile > Settings; choose confirmation with the current password. Location and notifications are optional.",
+  "requiresOwnerInput": [
+    "Owner review of published terms, privacy policy and operator identity",
+    "Rename existing App Store Connect app display name and localized metadata to Niti",
+    "Set sender display name to Niti in the deployed EMAIL_FROM without changing the address"
+  ],
+  "appStoreConnectAppId": "6836439668",
+  "testFlightUrl": "https://appstoreconnect.apple.com/apps/6836439668/testflight/ios",
+  "buildDelivery": {
+    "version": "1.0.0",
+    "buildNumber": "4",
+    "status": "archive_and_ipa_validated_not_uploaded",
+    "processingCompleted": null,
+    "localVerification": "docs/rebrand/verification.json"
+  },
+  "previousBuildDelivery": {
+    "version": "1.0.0",
+    "buildNumber": "3",
+    "status": "uploaded_accepted_for_processing",
+    "uploadedAt": "2026-11-19T03:48:37.641863+00:00",
+    "processingCompleted": null,
+    "deliveryId": "ab40b080-747a-4520-bbaf-4070fa14c87f"
+  },
+  "buildDeliveryHistory": [
+    {
+      "version": "1.0.0",
+      "buildNumber": "1",
+      "status": "uploaded_accepted_for_processing",
+      "uploadedAt": "2026-11-18T17:20:58.641817+00:00",
+      "processingCompleted": null
+    },
+    {
+      "version": "1.0.0",
+      "buildNumber": "2",
+      "status": "uploaded_accepted_for_processing",
+      "processingCompleted": null,
+      "uploadedAt": "2026-11-18T18:06:27.989586+00:00",
+      "deliveryId": "48e49d07-85dd-489b-9586-654959d82283"
+    },
+    {
+      "version": "1.0.0",
+      "buildNumber": "3",
+      "status": "uploaded_accepted_for_processing",
+      "uploadedAt": "2026-11-19T03:48:37.641863+00:00",
+      "processingCompleted": null,
+      "deliveryId": "ab40b080-747a-4520-bbaf-4070fa14c87f"
+    }
+  ]
+}

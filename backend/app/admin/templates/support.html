@@ -1,0 +1,4 @@
+{% extends 'base.html' %}{% block title %}Поддержка — Niti.{% endblock %}{% block content %}
+<h1>Поддержка</h1><p><a href="mailto:{{ support }}">{{ support }}</a></p>
+{% if operator_name %}<p>{{ operator_name }}{% if operator_address %}<br>{{ operator_address }}{% endif %}</p>{% endif %}
+{% endblock %}

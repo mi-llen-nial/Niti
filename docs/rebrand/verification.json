@@ -1,0 +1,76 @@
+{
+  "verified_at": "2026-11-19T10:23:33.089926+00:00",
+  "app": {
+    "CFBundleDisplayName": "Niti",
+    "CFBundleName": "Niti",
+    "CFBundleExecutable": "Niti",
+    "CFBundleIdentifier": "app.findudu.ios",
+    "CFBundleShortVersionString": "1.0.0",
+    "CFBundleVersion": "4",
+    "API_BASE_URL": "https://findudu-preview.onrender.com",
+    "PUBLIC_WEB_URL": "https://findudu-preview.onrender.com",
+    "API_REQUEST_TIMEOUT": "120",
+    "CFBundleURLTypes": [
+      {
+        "CFBundleURLName": "findudu",
+        "CFBundleURLSchemes": [
+          "findudu",
+          "niti"
+        ]
+      }
+    ]
+  },
+  "archive": "Niti-build4.xcarchive",
+  "ipa": "export-build4/Niti.ipa",
+  "ipa_sha256": "74face7d8cf240418470cc665ef5498b9c7a1c772583d7e90e6a46328157aa64",
+  "signature": {
+    "archive_and_distribution_valid": true,
+    "same_application_identifier": true,
+    "same_team": true,
+    "same_keychain_group_entitlement": true,
+    "distribution_get_task_allow": false
+  },
+  "privacy_manifest_unchanged": true,
+  "secrets_addresses_and_migrations_preserved": true,
+  "tests": {
+    "backend_passed": 128,
+    "ios_core_passed": 29,
+    "ios_live_ui_passed": 1,
+    "http_smtp_scenarios_passed": 8,
+    "ui_runtime_warnings": [
+      {
+        "issueType": "Runtime Warning",
+        "message": "Invalid frame dimension (negative or non-finite)."
+      }
+    ]
+  },
+  "source_sha256": {
+    "ios/Niti/App/AppState.swift": "82287bdeff7ebee12a98c7792eb714fc9e62e3d2db05df2c045b1208e6a71f19",
+    "ios/Niti/App/PushDelegate.swift": "6d844978cc93c4df3ed0873647373298eba8b25a6777766a21bb86fd57c3e0ca",
+    "ios/Niti/Core/APIClient.swift": "855a45dc3e5338010bccb70547c144c9ec07c1d0b7dbcfbcadc8a1b7a1cd0ebd",
+    "ios/Niti/Core/CacheStore.swift": "9cb7ee583c78454a4d95fc3405ea42b28cea24e140ca2ff05f42036feb5d8cde",
+    "ios/Niti/Core/DraftStore.swift": "fd380f9d93cad3b1c82b4170ae1a5caa264fe36ac1194835689aef7f0e470497",
+    "ios/Niti/Core/Models.swift": "32e99ee54cb5a079e732a2dcd2fd3c88d09e9b4516afc914e2b9619569d28690",
+    "ios/Niti/Core/Repositories.swift": "02a3823edb263a99deb347d4ba7e76a962231a659af6fff0be0734d45d9be8b3",
+    "ios/Niti/DesignSystem/DesignSystem.swift": "b2c74939b87b00f30a711f37638097fefa40886233cbf96be72acbbe9730043e",
+    "ios/Niti/Features/ActivityView.swift": "8c7204acb3204efb43cdf8aece96da661c944eeac39ec6babdc6d408df5474a6",
+    "ios/Niti/Features/AuthView.swift": "529377e5b8ce610ff186c976f00fe2cee96d09c9700f5450543c1178390f1c48",
+    "ios/Niti/Features/CaseDetailView.swift": "1abfbe689a11be1a8173315b97ac4603a58ae1830999be4c1a7beb18ce613dad",
+    "ios/Niti/Features/ComposerView.swift": "47c7406c8edacf55b79f79130802af5e9cb55018d0af29726433335f3ceb16b2",
+    "ios/Niti/Features/FeedView.swift": "30402b2175cca535a16c7407fc8e528902ef2ac7fc67680a4365e405836a7078",
+    "ios/Niti/Features/HelpViews.swift": "d7004511896bd607d67de49321f75897064eaf6f71ebe723cb74a158f2a43fe4",
+    "ios/Niti/Features/NearbyView.swift": "a8152717696460a94fa170fc5d50a9c37808d63bafd5bb97b84ece6232cbe826",
+    "ios/Niti/Features/ProfileView.swift": "207668febcbebba2c844218ab0d5864e319f6a0ce982c4e20239d441232eefdb",
+    "ios/Niti/Features/PublicProfileView.swift": "81bfaf5cc928fb878817821f11f88fda4a903bf49ae296bf5fe0df27da61fc9f"
+  },
+  "uploaded": false,
+  "deployed": false,
+  "physical_device_updated": false,
+  "public_pages": "PASS: terms, privacy, support, admin login, case preview, OpenAPI",
+  "generator_reproducibility": true,
+  "device_and_simulator_configuration": "PASS: device HTTPS120; Simulator loopback25",
+  "backend_source_package": {
+    "path": ".runtime/rebrand-20261119/niti-preview-source.tar.gz",
+    "files": 69
+  }
+}

@@ -1,0 +1,1304 @@
+[
+  {
+    "path": "render.yaml",
+    "line": 6,
+    "reason": "Existing infrastructure/database namespace or unchanged address",
+    "text": "name: findudu-preview"
+  },
+  {
+    "path": "README.md",
+    "line": 63,
+    "reason": "Documented stable identifier, unchanged address, or historical artifact reference",
+    "text": "Integration tests создают отдельные UUID-схемы в `findudu_test`. `make smoke` поднимает отдельные API на порту 8001 и worker с тестовой БД, получает коды из настоящего Mailpit и проверяет сценарии нескольких пользователей, restart и удаление. Свои процессы он "
+  },
+  {
+    "path": "NITI_CODEX_PROMPT.md",
+    "line": 1038,
+    "reason": "Documented stable identifier, unchanged address, or historical artifact reference",
+    "text": "Основные ссылки: PUBLIC_WEB_URL/c/{public_number} и PUBLIC_WEB_URL/i/{opaque_token}. Native routing сохраняет destination до входа. Custom scheme findudu://case/... можно иметь для development; production share использует HTTPS."
+  },
+  {
+    "path": "compose.yaml",
+    "line": 2,
+    "reason": "Existing infrastructure/database namespace or unchanged address",
+    "text": "name: findudu"
+  },
+  {
+    "path": "compose.yaml",
+    "line": 8,
+    "reason": "Existing infrastructure/database namespace or unchanged address",
+    "text": "env_file: ${NITI_ENV_FILE:-${FINDUDU_ENV_FILE:-.env}}"
+  },
+  {
+    "path": "compose.yaml",
+    "line": 11,
+    "reason": "Existing infrastructure/database namespace or unchanged address",
+    "text": "TEST_DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/findudu_test"
+  },
+  {
+    "path": "compose.production.yaml",
+    "line": 2,
+    "reason": "Existing infrastructure/database namespace or unchanged address",
+    "text": "name: findudu-production"
+  },
+  {
+    "path": ".env.example",
+    "line": 2,
+    "reason": "Existing infrastructure/database namespace or unchanged address",
+    "text": "POSTGRES_USER=findudu"
+  },
+  {
+    "path": ".env.example",
+    "line": 3,
+    "reason": "Existing infrastructure/database namespace or unchanged address",
+    "text": "POSTGRES_DB=findudu"
+  },
+  {
+    "path": ".env.example",
+    "line": 8,
+    "reason": "Existing infrastructure/database namespace or unchanged address",
+    "text": "JWT_ISSUER=findudu"
+  },
+  {
+    "path": ".env.example",
+    "line": 9,
+    "reason": "Existing infrastructure/database namespace or unchanged address",
+    "text": "JWT_AUDIENCE=findudu-ios"
+  },
+  {
+    "path": ".env.example",
+    "line": 15,
+    "reason": "Existing infrastructure/database namespace or unchanged address",
+    "text": "EMAIL_FROM=Niti <noreply@findudu.test>"
+  },
+  {
+    "path": ".env.example",
+    "line": 22,
+    "reason": "Existing infrastructure/database namespace or unchanged address",
+    "text": "SUPPORT_EMAIL=support@findudu.test"
+  },
+  {
+    "path": ".env.example",
+    "line": 34,
+    "reason": "Existing infrastructure/database namespace or unchanged address",
+    "text": "IOS_BUNDLE_ID=app.findudu.ios"
+  },
+  {
+    "path": "infra/20-test-database.sql",
+    "line": 1,
+    "reason": "Existing infrastructure/database namespace or unchanged address",
+    "text": "CREATE DATABASE findudu_test;"
+  },
+  {
+    "path": "infra/20-test-database.sql",
+    "line": 2,
+    "reason": "Existing infrastructure/database namespace or unchanged address",
+    "text": "\\connect findudu_test"
+  },
+  {
+    "path": "infra/production.env.example",
+    "line": 4,
+    "reason": "Existing infrastructure/database namespace or unchanged address",
+    "text": "POSTGRES_USER=findudu"
+  },
+  {
+    "path": "infra/production.env.example",
+    "line": 5,
+    "reason": "Existing infrastructure/database namespace or unchanged address",
+    "text": "POSTGRES_DB=findudu"
+  },
+  {
+    "path": "infra/production.env.example",
+    "line": 10,
+    "reason": "Existing infrastructure/database namespace or unchanged address",
+    "text": "JWT_ISSUER=findudu"
+  },
+  {
+    "path": "infra/production.env.example",
+    "line": 11,
+    "reason": "Existing infrastructure/database namespace or unchanged address",
+    "text": "JWT_AUDIENCE=findudu-ios"
+  },
+  {
+    "path": "infra/production.env.example",
+    "line": 23,
+    "reason": "Existing infrastructure/database namespace or unchanged address",
+    "text": "PUBLIC_HOST=findudu.metrix.com.ai"
+  },
+  {
+    "path": "infra/production.env.example",
+    "line": 24,
+    "reason": "Existing infrastructure/database namespace or unchanged address",
+    "text": "PUBLIC_WEB_URL=https://findudu.metrix.com.ai"
+  },
+  {
+    "path": "infra/production.env.example",
+    "line": 25,
+    "reason": "Existing infrastructure/database namespace or unchanged address",
+    "text": "API_PUBLIC_URL=https://findudu.metrix.com.ai"
+  },
+  {
+    "path": "release/app-store-connect.json",
+    "line": 5,
+    "reason": "Existing infrastructure/database namespace or unchanged address",
+    "text": "\"bundleId\": \"app.findudu.ios\","
+  },
+  {
+    "path": "release/app-store-connect.json",
+    "line": 6,
+    "reason": "Existing infrastructure/database namespace or unchanged address",
+    "text": "\"sku\": \"findudu-ios\","
+  },
+  {
+    "path": "release/app-store-connect.json",
+    "line": 11,
+    "reason": "Existing infrastructure/database namespace or unchanged address",
+    "text": "\"whatToTest\": \"Название Niti, сохранение существующего входа и черновиков после обновления, старые ссылки findudu:// и новые niti://, восстановление сессии после перезапуска.\","
+  },
+  {
+    "path": "release/app-store-connect.json",
+    "line": 13,
+    "reason": "Existing infrastructure/database namespace or unchanged address",
+    "text": "\"privacyPolicyUrl\": \"https://findudu-preview.onrender.com/privacy\","
+  },
+  {
+    "path": "release/app-store-connect.json",
+    "line": 14,
+    "reason": "Existing infrastructure/database namespace or unchanged address",
+    "text": "\"supportUrl\": \"https://findudu-preview.onrender.com/support\","
+  },
+  {
+    "path": "release/app-store-connect.json",
+    "line": 22,
+    "reason": "Existing infrastructure/database namespace or unchanged address",
+    "text": "\"email\": \"officialmoosun+findudu-review@gmail.com\","
+  },
+  {
+    "path": "backend/alembic.ini",
+    "line": 4,
+    "reason": "Existing infrastructure/database namespace or unchanged address",
+    "text": "sqlalchemy.url = postgresql+asyncpg://findudu:findudu@localhost/findudu"
+  },
+  {
+    "path": "docs/TESTFLIGHT.md",
+    "line": 5,
+    "reason": "Documented stable identifier, unchanged address, or historical artifact reference",
+    "text": "19 ноября 2026. Исправлен запуск клиента при долгом ответе сервера. Подписанные Archive/IPA build `1.0.0 (3)` прошли validation. Сборка успешно загружена в App Store Connect с первой попытки 19 ноября в `03:48:37.641863 UTC`, Xcode exit 0, и принята Apple в об"
+  },
+  {
+    "path": "docs/TESTFLIGHT.md",
+    "line": 27,
+    "reason": "Documented stable identifier, unchanged address, or historical artifact reference",
+    "text": "Ошибка получения кода около 17:33 UTC воспроизвелась в developer-установке `1.0.0 (1)` с локальной конфигурацией: штатный LLDB прочитал из `NSBundle` `API_BASE_URL=http://127.0.0.1:8000` и `API_REQUEST_TIMEOUT=25`. На iPhone loopback указывает на сам телефон, "
+  },
+  {
+    "path": "docs/TESTFLIGHT.md",
+    "line": 29,
+    "reason": "Documented stable identifier, unchanged address, or historical artifact reference",
+    "text": "Исправленная Developer Release build 2 установлена и запущена обычным способом без uninstall. Повторный LLDB attach к уже запущенному процессу прочитал `https://findudu-preview.onrender.com`, `120`, `2`; процесс затем detached, приложение не перезапускалось пр"
+  },
+  {
+    "path": "docs/TESTFLIGHT.md",
+    "line": 38,
+    "reason": "Documented stable identifier, unchanged address, or historical artifact reference",
+    "text": "Для первого запуска backend и `render.yaml` опубликованы в приватном [mi-llen-nial/niti](https://github.com/mi-llen-nial/findudu): [коммит faf78ed](https://github.com/mi-llen-nial/findudu/commit/faf78ed9e869c40f76889d363827f0e5a0cc99ac). Удаленное дерево содер"
+  },
+  {
+    "path": "docs/TESTFLIGHT.md",
+    "line": 40,
+    "reason": "Documented stable identifier, unchanged address, or historical artifact reference",
+    "text": "В Neon созданы `findudu-preview` (`frosty-field-45807728`) и `findudu-deletion-journal` (`restless-flower-11922877`): организация Free, PostgreSQL 16, Frankfurt, compute 0.25 CU. При первом запуске основная база обновлена до `0002_domain_integrity`, PostGIS 3."
+  },
+  {
+    "path": "docs/TESTFLIGHT.md",
+    "line": 44,
+    "reason": "Documented stable identifier, unchanged address, or historical artifact reference",
+    "text": "Выбран Render Free web + Neon Free PostgreSQL/PostGIS. API использует назначенный Render адрес `https://findudu-preview.onrender.com`: отдельный домен и доступ к DNS metrix.com.ai для него не нужны. Для почты используется уже настроенный домен Resend. Конфигур"
+  },
+  {
+    "path": "docs/TESTFLIGHT.md",
+    "line": 55,
+    "reason": "Documented stable identifier, unchanged address, or historical artifact reference",
+    "text": "- [Distribution.xcconfig.example](../ios/Niti/Configuration/Distribution.xcconfig.example): образец настроек. Фактический build 2 использует team `A48N5PU8DJ`, Bundle ID `app.findudu.ios`, версию `1.0.0 (2)`, timeout 120 секунд и `https://findudu-preview.onren"
+  },
+  {
+    "path": "docs/TESTFLIGHT.md",
+    "line": 59,
+    "reason": "Documented stable identifier, unchanged address, or historical artifact reference",
+    "text": "- `.runtime/ios-distribution/Findudu-build3-final.xcarchive` и `export-build3-final/Findudu.ipa`: подписанный Release `1.0.0 (3)`, validation PASS, upload SUCCESS 19 ноября в 03:48:37 UTC, accepted for processing. [Метаданные build 3](../.runtime/ios-distribut"
+  },
+  {
+    "path": "docs/TESTFLIGHT.md",
+    "line": 60,
+    "reason": "Documented stable identifier, unchanged address, or historical artifact reference",
+    "text": "- `.runtime/ios-distribution/Findudu-build2-final.xcarchive` и `export-build2-final/Findudu.ipa`: подписанный Release `1.0.0 (2)`, HTTPS Render, timeout 120, Archive/IPA validation PASS; upload SUCCESS в 18:06:27 UTC, пакет принят Apple в обработку; завершение"
+  },
+  {
+    "path": "docs/TESTFLIGHT.md",
+    "line": 61,
+    "reason": "Documented stable identifier, unchanged address, or historical artifact reference",
+    "text": "- `.runtime/ios-distribution/Findudu.xcarchive` и `export/Findudu.ipa`: ранее загруженный подписанный Release `1.0.0 (1)`, Apple Distribution, arm64; действующие HTTPS URL, timeout 90 секунд, ATS-исключений нет, privacy manifest совпадает с исходником. Archive"
+  },
+  {
+    "path": "docs/TESTFLIGHT.md",
+    "line": 62,
+    "reason": "Documented stable identifier, unchanged address, or historical artifact reference",
+    "text": "- `.runtime/ios-distribution/Findudu-unsigned.xcarchive`: предыдущий диагностический arm64 Archive с URL-заглушкой, не подписан и не пригоден для TestFlight."
+  },
+  {
+    "path": "docs/TESTFLIGHT.md",
+    "line": 64,
+    "reason": "Documented stable identifier, unchanged address, or historical artifact reference",
+    "text": "Существующий аккаунт Xcode проверен обращением к Apple portal: отдельные подписанная device-сборка, диагностический Debug Archive и локальный `app-store-connect` export завершились успешно. Xcode создал профиль `iOS Team Store Provisioning Profile: app.findudu"
+  },
+  {
+    "path": "docs/TESTFLIGHT.md",
+    "line": 108,
+    "reason": "Documented stable identifier, unchanged address, or historical artifact reference",
+    "text": "Simulator cloud smoke на iPhone 17 / iOS 27.2: **2/2 PASS**, 0 warnings, 0 skips, `.runtime/FinduduRenderSmoke.xcresult`. Проверены реальные APIClient-запросы городов/районов, URLSession health 200/ready, HTTPS-конфигурация приложения с timeout 90 секунд, запу"
+  },
+  {
+    "path": "docs/IMPLEMENTATION_STATUS.md",
+    "line": 13,
+    "reason": "Documented stable identifier, unchanged address, or historical artifact reference",
+    "text": "Подписанные Archive/IPA build `1.0.0 (3)` прошли validation; upload завершился успешно с первой попытки 19 ноября в `03:48:37.641863 UTC`, Xcode exit 0. Apple приняла пакет в обработку; завершение processing пока не подтверждено. Developer Release `1.0.0 (3)` "
+  },
+  {
+    "path": "docs/IMPLEMENTATION_STATUS.md",
+    "line": 41,
+    "reason": "Documented stable identifier, unchanged address, or historical artifact reference",
+    "text": "Бесплатный [Niti preview](https://findudu-preview.onrender.com) работает на Render Free с двумя отдельными проектами Neon Free и выбранным пользователем Resend. Первый запуск backend выполнен из приватного GitHub, commit `faf78ed9e869c40f76889d363827f0e5a0cc99"
+  },
+  {
+    "path": "docs/IMPLEMENTATION_STATUS.md",
+    "line": 45,
+    "reason": "Documented stable identifier, unchanged address, or historical artifact reference",
+    "text": "UI использует native Liquid Glass tab bar с отдельным плюсом справа на iOS 27, X/check в модальных заголовках. Последний полный backend-прогон — 122 PASS; новые iOS password/network проверки — 14/14 и 2/2 PASS. Ранее выполнены 8 сетевых групп и 13 iOS-тестов P"
+  },
+  {
+    "path": "docs/IMPLEMENTATION_STATUS.md",
+    "line": 47,
+    "reason": "Documented stable identifier, unchanged address, or historical artifact reference",
+    "text": "Simulator cloud smoke на iPhone 17 / iOS 27.2 — **2/2 PASS**, 0 warnings/skips: APIClient города/районы, URLSession health, HTTPS URL/timeout 90 секунд, запуск и локальная email-валидация. Проверки не запрашивали OTP и не создавали писем или аккаунтов; Release"
+  },
+  {
+    "path": "docs/IMPLEMENTATION_STATUS.md",
+    "line": 53,
+    "reason": "Documented stable identifier, unchanged address, or historical artifact reference",
+    "text": "На подключенном физическом iPhone обнаружена developer-установка `1.0.0 (1)` с `API_BASE_URL=http://127.0.0.1:8000` и timeout 25 секунд. Эти значения прочитаны штатным LLDB из Bundle; код и учетные данные не менялись, breakpoint удален и debugger detached. Это"
+  },
+  {
+    "path": "docs/IMPLEMENTATION_STATUS.md",
+    "line": 57,
+    "reason": "Documented stable identifier, unchanged address, or historical artifact reference",
+    "text": "Подписанные Archive/IPA `1.0.0 (2)` готовы и прошли validation; [отчет build 2](../.runtime/ios-distribution/release-result-build2.json). Backend commit `c13ad3d725fa896b4224c641f0261c091eff77f8`, deploy `dep-dbuu92t9fdbs73b16f6g` — LIVE с 17:48:57 UTC. Ready "
+  },
+  {
+    "path": "docs/VALIDATION.md",
+    "line": 11,
+    "reason": "Documented stable identifier, unchanged address, or historical artifact reference",
+    "text": "Devicectl обнаружил на iPhone developer-установку `1.0.0 (1)`, а не Distribution build 3. Исходная Debug-конфигурация без локального override указывала на `127.0.0.1:8000`; это согласуется с сообщением об ошибке соединения. **Точный runtime URL текущей установ"
+  },
+  {
+    "path": "docs/VALIDATION.md",
+    "line": 15,
+    "reason": "Documented stable identifier, unchanged address, or historical artifact reference",
+    "text": "Developer Release `1.0.0 (3)` из того же финального архива установлен и запущен на физическом iPhone без uninstall; devicectl подтвердил номер 3. HTTPS Render/timeout 120 проверены в устанавливаемом подписанном Bundle. Runtime Bundle через LLDB повторно не чит"
+  },
+  {
+    "path": "docs/VALIDATION.md",
+    "line": 19,
+    "reason": "Documented stable identifier, unchanged address, or historical artifact reference",
+    "text": "Полный повтор backend на локальной изолированной `findudu_test`: **122/122 PASS**, 47.81 s, без failed/errors/skipped. Production DB, email и APNs не использовались. Проверены auth/password/session, доменные ACL и согласия/чат, модерация, API, hosting и провай"
+  },
+  {
+    "path": "docs/VALIDATION.md",
+    "line": 27,
+    "reason": "Documented stable identifier, unchanged address, or historical artifact reference",
+    "text": "| Startup и прежние контракты | **25/25 PASS**, 0 failures/skips/runtime warnings, iPhone 17 / iOS 27.2 Simulator; synthetic URLProtocol | `.runtime/FinduduStartupFinal.xcresult` |"
+  },
+  {
+    "path": "docs/VALIDATION.md",
+    "line": 28,
+    "reason": "Documented stable identifier, unchanged address, or historical artifact reference",
+    "text": "| Принятие правил и отложенная ссылка | **1/1 PASS** после узкой финальной правки; 0 failures/skips/runtime warnings | `.runtime/FinduduStartupPolicyFinal.xcresult` |"
+  },
+  {
+    "path": "docs/VALIDATION.md",
+    "line": 30,
+    "reason": "Documented stable identifier, unchanged address, or historical artifact reference",
+    "text": "| Визуальный повтор startup-сценариев | **3/3 PASS**, synthetic HTTP/Simulator; медленный ответ, offline и повтор | [Client proof](../.runtime/startup-client-proof.json), `.runtime/FinduduStartupVisualFinal.xcresult` |"
+  },
+  {
+    "path": "docs/VALIDATION.md",
+    "line": 41,
+    "reason": "Documented stable identifier, unchanged address, or historical artifact reference",
+    "text": "Причина сбоя получения кода около 17:33 UTC подтверждена на самом iPhone: у установленного `app.findudu.ios`, версия `1.0.0 (1)`, Bundle содержит `API_BASE_URL=http://127.0.0.1:8000` и `API_REQUEST_TIMEOUT=25`. Devicectl показывает developer-установку; LLDB пр"
+  },
+  {
+    "path": "docs/VALIDATION.md",
+    "line": 49,
+    "reason": "Documented stable identifier, unchanged address, or historical artifact reference",
+    "text": "| iOS password/network core | **14/14 PASS**, 0 failures/skips | `.runtime/FinduduPasswordCore.xcresult` |"
+  },
+  {
+    "path": "docs/VALIDATION.md",
+    "line": 50,
+    "reason": "Documented stable identifier, unchanged address, or historical artifact reference",
+    "text": "| iOS маленький экран / темная тема | **2/2 PASS**, 0 failures/skips | `.runtime/FinduduPasswordSmall.xcresult` |"
+  },
+  {
+    "path": "docs/VALIDATION.md",
+    "line": 52,
+    "reason": "Documented stable identifier, unchanged address, or historical artifact reference",
+    "text": "| Физический iPhone: установка, запуск и конфигурация build 2 | **PASS**: Developer Release установлен без удаления данных, процесс запущен; LLDB напрямую подтвердил HTTPS Render/120/build 2, затем detached | `.runtime/physical-findudu-build2-install.json`, `."
+  },
+  {
+    "path": "docs/VALIDATION.md",
+    "line": 53,
+    "reason": "Documented stable identifier, unchanged address, or historical artifact reference",
+    "text": "| Физический iPhone: запрос OTP пользователем | **Частично подтверждено пользователем**: код получен, экран ввода кода показан; успешная проверка кода и завершение входа не подтверждены | `.runtime/physical-findudu-build2-user-smoke.json` |"
+  },
+  {
+    "path": "docs/VALIDATION.md",
+    "line": 54,
+    "reason": "Documented stable identifier, unchanged address, or historical artifact reference",
+    "text": "| Нативный Simulator с живым API: парольный вход | **Шаги PASS**: login → реальная лента → terminate/relaunch → Keychain restore → Settings password reauth. Основной XCTest имеет FAILED из-за test harness locator следующего шага | `.runtime/password-client-pro"
+  },
+  {
+    "path": "docs/VALIDATION.md",
+    "line": 55,
+    "reason": "Documented stable identifier, unchanged address, or historical artifact reference",
+    "text": "| Нативный live continuation | **1/1 PASS**: экран удаления/поле пароля, пустой пароль блокирует удаление, X закрывает экран, logout возвращает стартовый экран. Пароль и аккаунт не менялись, OTP не запрашивался | `.runtime/password-client-proof.json`; приватны"
+  },
+  {
+    "path": "docs/VALIDATION.md",
+    "line": 68,
+    "reason": "Documented stable identifier, unchanged address, or historical artifact reference",
+    "text": "Проверено 18 ноября 2026, 17:13–17:15 UTC. Бесплатный стенд [findudu-preview.onrender.com](https://findudu-preview.onrender.com) развернут из commit `faf78ed9e869c40f76889d363827f0e5a0cc99ac` приватного GitHub-репозитория."
+  },
+  {
+    "path": "docs/VALIDATION.md",
+    "line": 83,
+    "reason": "Documented stable identifier, unchanged address, or historical artifact reference",
+    "text": "Подписанный Release Archive и экспортированный IPA `1.0.0 (1)` прошли validation 17:17 UTC: Apple Distribution, профиль `A48N5PU8DJ.app.findudu.ios`, arm64, реальные HTTPS URL, timeout 90 секунд, ATS-исключений нет, privacy manifest совпадает с source. Артефак"
+  },
+  {
+    "path": "docs/VALIDATION.md",
+    "line": 91,
+    "reason": "Documented stable identifier, unchanged address, or historical artifact reference",
+    "text": "| Simulator cloud smoke, iPhone 17 / iOS 27.2 | **2/2 PASS**, 0 warnings, 0 skips: реальный APIClient города/районы, URLSession health 200/ready, app HTTPS config/timeout 90, launch/email keyboard/local validation | `.runtime/FinduduRenderSmoke.xcresult` |"
+  },
+  {
+    "path": "docs/VALIDATION.md",
+    "line": 92,
+    "reason": "Documented stable identifier, unchanged address, or historical artifact reference",
+    "text": "| 4 вкладки, отдельный plus, возврат на выбранную вкладку, нажатия по краям X/check | **2/2 PASS**, без пропусков | `.runtime/FinduduNativeNavigation2.xcresult` |"
+  },
+  {
+    "path": "docs/VALIDATION.md",
+    "line": 93,
+    "reason": "Documented stable identifier, unchanged address, or historical artifact reference",
+    "text": "| 7 unit + новый реальный OTP, onboarding, карта, публикация, завершение дела, профиль | **8/8 PASS**, без пропусков | `.runtime/FinduduNativeLive.xcresult` |"
+  },
+  {
+    "path": "docs/VALIDATION.md",
+    "line": 94,
+    "reason": "Documented stable identifier, unchanged address, or historical artifact reference",
+    "text": "| iPhone 17e dark: OTP, чат, крупный текст, вкладки и модальные окна | **3/3 PASS**, без пропусков | `.runtime/FinduduNativeSmallDark.xcresult` |"
+  },
+  {
+    "path": "docs/VALIDATION.md",
+    "line": 95,
+    "reason": "Documented stable identifier, unchanged address, or historical artifact reference",
+    "text": "| Device Release Archive arm64 | **PASS, unsigned**; manifest совпадает с source, AppIcon и encryption declaration присутствуют, ATS-исключений нет | `.runtime/ios-distribution/Findudu-unsigned.xcarchive`, `unsigned-archive.log` в той же директории |"
+  },
+  {
+    "path": "docs/VALIDATION.md",
+    "line": 128,
+    "reason": "Documented stable identifier, unchanged address, or historical artifact reference",
+    "text": "Тесты изолированы от основной БД: pytest использует временные схемы, smoke выделенную test DB, restore новую БД `findudu_restore_<uuid>`. Восстановление не заменяло основную БД. Тестовые аккаунты и вымышленные публикации UI создавались в локальной development "
+  },
+  {
+    "path": "docs/VALIDATION.md",
+    "line": 142,
+    "reason": "Documented stable identifier, unchanged address, or historical artifact reference",
+    "text": "**MainFinal PASS**: `.runtime/FinduduMainFinal.xcresult` содержит 7 unit + UI-сценарий настоящего случайного email OTP через Mailpit → новый профиль/район/правила → лента → карта → заполнение и публикация дела → чтение созданных деталей → активность → профиль "
+  },
+  {
+    "path": "docs/VALIDATION.md",
+    "line": 144,
+    "reason": "Documented stable identifier, unchanged address, or historical artifact reference",
+    "text": "Отдельно прошел UI-сценарий seed-аккаунта: email OTP → существующий чат → отправка текста → подтвержденное сообщение без pending → перезапуск приложения с восстановлением из Keychain → максимальный Dynamic Type. **SmallDark PASS**: `.runtime/FinduduSmallDark.x"
+  },
+  {
+    "path": "docs/VALIDATION.md",
+    "line": 146,
+    "reason": "Documented stable identifier, unchanged address, or historical artifact reference",
+    "text": "После последней правки цвета вторичного текста отдельно повторен **VisualFinal PASS**, 1 UI test / четыре вкладки, `.runtime/FinduduVisualFinal.xcresult`. Финальные снимки меньшего экрана: [темная лента](screenshots/small-dark.png), [карта](screenshots/small-d"
+  },
+  {
+    "path": "docs/RELEASE_CHECKLIST.md",
+    "line": 16,
+    "reason": "Documented stable identifier, unchanged address, or historical artifact reference",
+    "text": "- [x] Developer Release build 3 установлен и запущен на физическом iPhone без uninstall; номер 3 подтвержден devicectl, рабочая конфигурация проверена в подписанном Bundle. [Установка и запуск build 3](../.runtime/physical-findudu-build3-proof.json)."
+  },
+  {
+    "path": "docs/RELEASE_CHECKLIST.md",
+    "line": 27,
+    "reason": "Documented stable identifier, unchanged address, or historical artifact reference",
+    "text": "- [x] Render Free service развернут из приватного GitHub; [HTTPS API](https://findudu-preview.onrender.com/health/ready) возвращает ready, миграция `0002_domain_integrity` применена."
+  },
+  {
+    "path": "docs/RELEASE_CHECKLIST.md",
+    "line": 32,
+    "reason": "Documented stable identifier, unchanged address, or historical artifact reference",
+    "text": "- [x] Выбраны `app.findudu.ios`, Apple Team `A48N5PU8DJ`, версия `1.0.0 (1)`; диагностические Apple Distribution signing/provisioning/export проверены. Диагностический Debug IPA не предназначен для загрузки."
+  },
+  {
+    "path": "docs/RELEASE_CHECKLIST.md",
+    "line": 44,
+    "reason": "Documented stable identifier, unchanged address, or historical artifact reference",
+    "text": "- [x] Developer Release build 2 установлен и запущен на физическом iPhone с сохранением данных; LLDB подтвердил HTTPS Render/timeout 120/build 2, затем отключен. [Проверка](../.runtime/physical-findudu-build2-config-proof.json)."
+  },
+  {
+    "path": "docs/RELEASE_CHECKLIST.md",
+    "line": 45,
+    "reason": "Documented stable identifier, unchanged address, or historical artifact reference",
+    "text": "- [x] Пользователь подтвердил получение OTP и экран ввода кода на обновленном физическом iPhone. [Частичная проверка](../.runtime/physical-findudu-build2-user-smoke.json)."
+  },
+  {
+    "path": "docs/RELEASE_CHECKLIST.md",
+    "line": 53,
+    "reason": "Documented stable identifier, unchanged address, or historical artifact reference",
+    "text": "- [x] Пользователь создал карточку Niti в App Store Connect для Bundle ID `app.findudu.ios`; карточка подтверждена интерфейсом App Store Connect. Заполнение review-контактов и деклараций проверяется отдельно ниже."
+  },
+  {
+    "path": "docs/DEPLOYMENT.md",
+    "line": 7,
+    "reason": "Documented stable identifier, unchanged address, or historical artifact reference",
+    "text": "Выбран **Render Free web + два Neon Free проекта**, конфигурация — [render.yaml](../render.yaml). URL назначает Render (`https://<имя>.onrender.com`); для самого API покупать домен или менять DNS metrix не требуется. Почта стенда использует Resend и отдельно п"
+  },
+  {
+    "path": "docs/DEPLOYMENT.md",
+    "line": 85,
+    "reason": "Documented stable identifier, unchanged address, or historical artifact reference",
+    "text": "| PUBLIC_HOST | DNS-имя Caddy; подготовлен findudu.metrix.com.ai |"
+  },
+  {
+    "path": "docs/LOCAL_DEVELOPMENT.md",
+    "line": 35,
+    "reason": "Documented stable identifier, unchanged address, or historical artifact reference",
+    "text": "Debug по умолчанию использует `http://127.0.0.1:8000` и timeout 25 секунд для локального Simulator. Эта конфигурация не подходит для внешнего стенда на физическом iPhone: loopback телефона не ведет на Mac. Для устройства используйте подписанную сборку с `API_B"
+  },
+  {
+    "path": "docs/LOCAL_DEVELOPMENT.md",
+    "line": 37,
+    "reason": "Documented stable identifier, unchanged address, or historical artifact reference",
+    "text": "Проверяйте фактический `Info.plist` устанавливаемого `.app` или IPA. Совпадение Bundle ID, версии и номера build не доказывает одинаковую конфигурацию: Xcode developer-установка может иметь те же `app.findudu.ios` и `1.0.0 (1)`, что ранее загруженный Distribut"
+  },
+  {
+    "path": "docs/LOCAL_DEVELOPMENT.md",
+    "line": 69,
+    "reason": "Documented stable identifier, unchanged address, or historical artifact reference",
+    "text": "Pytest создает отдельную схему в test DB на каждый тест и удаляет только ее. Smoke использует `findudu_test`, API на 8001, отдельный worker и реальный Mailpit; сбрасывает только выделенную test DB, создает три аккаунта, останавливает собственные процессы в fin"
+  },
+  {
+    "path": "docs/LOCAL_DEVELOPMENT.md",
+    "line": 71,
+    "reason": "Documented stable identifier, unchanged address, or historical artifact reference",
+    "text": "`make backup` сохраняет зашифрованный dump в `.runtime/backups/`. `make restore-check` дополнительно восстанавливает его в новую `findudu_restore_<uuid>`, проверяет миграцию/данные и повтор удаления из журнала, затем удаляет только этот клон. Эти команды досту"
+  },
+  {
+    "path": "ios/generate_project.py",
+    "line": 51,
+    "reason": "Bundle/signing, persisted storage, notification identity, old URL scheme, or environment alias",
+    "text": "settings=f'PRODUCT_NAME = \"$(TARGET_NAME)\"; PRODUCT_BUNDLE_IDENTIFIER = app.findudu.{target}; GENERATE_INFOPLIST_FILE = YES; TARGETED_DEVICE_FAMILY = 1; CODE_SIGN_STYLE = Automatic;'"
+  },
+  {
+    "path": "ios/generate_project.py",
+    "line": 85,
+    "reason": "Bundle/signing, persisted storage, notification identity, old URL scheme, or environment alias",
+    "text": "config=f'NITI_ENTITLEMENTS = Niti/Configuration/Local.entitlements\\nNITI_ASSOCIATED_DOMAIN =\\nAPNS_ENABLED = NO\\nAPNS_ENVIRONMENT = {apns_environment}\\nNITI_BUNDLE_ID = app.findudu.ios\\nNITI_TEAM_ID =\\nNITI_MARKETING_VERSION = 1.0.0\\nNITI_BUILD_NUMBER = 4\\nAPI"
+  },
+  {
+    "path": "ios/generate_project.py",
+    "line": 88,
+    "reason": "Bundle/signing, persisted storage, notification identity, old URL scheme, or environment alias",
+    "text": "info={'CFBundleDevelopmentRegion':'ru','CFBundleDisplayName':'Niti','CFBundleExecutable':'$(EXECUTABLE_NAME)','CFBundleIdentifier':'$(PRODUCT_BUNDLE_IDENTIFIER)','CFBundleInfoDictionaryVersion':'6.0','CFBundleName':'$(PRODUCT_NAME)','CFBundlePackageType':'APPL"
+  },
+  {
+    "path": "ios/CONFIGURATION.md",
+    "line": 34,
+    "reason": "Documented stable identifier, unchanged address, or historical artifact reference",
+    "text": "В примере явно указана существующая команда metrix `A48N5PU8DJ` (Aktan Artyshov), найденная в действующей Apple Distribution подписи и проекте metrix Pay. Это не создает новый аккаунт и не подтверждает наличие Niti в App Store Connect. Bundle ID `app.findudu.i"
+  },
+  {
+    "path": "ios/CONFIGURATION.md",
+    "line": 42,
+    "reason": "Documented stable identifier, unchanged address, or historical artifact reference",
+    "text": "Существующие архивы не перезаписываются. Для следующего номера используйте отдельный `--archive /path/Findudu-2.xcarchive` во всех командах и новый каталог `--output`."
+  },
+  {
+    "path": "ios/CONFIGURATION.md",
+    "line": 50,
+    "reason": "Documented stable identifier, unchanged address, or historical artifact reference",
+    "text": "Она явно отключает подпись и создает `Findudu-unsigned.xcarchive`. Такой архив нельзя загрузить в TestFlight; `validate/export/upload` его отклонят. Исключение guard доступно только одновременно с `NITI_UNSIGNED_VALIDATION=YES` и `CODE_SIGNING_ALLOWED=NO`."
+  },
+  {
+    "path": "ios/CONFIGURATION.md",
+    "line": 54,
+    "reason": "Documented stable identifier, unchanged address, or historical artifact reference",
+    "text": "В тот же день `unsigned-archive` завершился успешно: `.runtime/ios-distribution/Findudu-unsigned.xcarchive`, лог `.runtime/ios-distribution/unsigned-archive.log`. Проверены arm64/iPhoneOS, iOS 17, версия 1.0.0 (1), AppIcon, побайтное совпадение privacy manifes"
+  },
+  {
+    "path": "ios/CONFIGURATION.md",
+    "line": 56,
+    "reason": "Documented stable identifier, unchanged address, or historical artifact reference",
+    "text": "Дополнительно выполнены отдельная подписанная device-сборка и локальный App Store export диагностического Debug-архива (`destination=export`, без upload). Xcode через существующий аккаунт создал новый профиль `iOS Team Store Provisioning Profile: app.findudu.i"
+  },
+  {
+    "path": "scripts/backup-check.py",
+    "line": 77,
+    "reason": "Existing cloud/database resource, URL, or legacy environment alias",
+    "text": "name = 'findudu_restore_' + uuid4().hex"
+  },
+  {
+    "path": "scripts/ios_release_guard.py",
+    "line": 113,
+    "reason": "Existing cloud/database resource, URL, or legacy environment alias",
+    "text": "if (os.environ.get(\"NITI_UNSIGNED_VALIDATION\") or os.environ.get(\"FINDUDU_UNSIGNED_VALIDATION\")) == \"YES\":"
+  },
+  {
+    "path": "scripts/init-production-env.py",
+    "line": 22,
+    "reason": "Existing cloud/database resource, URL, or legacy environment alias",
+    "text": "\"DATABASE_URL\": f\"postgresql+asyncpg://findudu:{password}@db:5432/findudu\","
+  },
+  {
+    "path": "scripts/init-production-env.py",
+    "line": 23,
+    "reason": "Existing cloud/database resource, URL, or legacy environment alias",
+    "text": "\"TEST_DATABASE_URL\": f\"postgresql+asyncpg://findudu:{password}@db:5432/findudu_test\","
+  },
+  {
+    "path": "scripts/init-production-env.py",
+    "line": 59,
+    "reason": "Existing cloud/database resource, URL, or legacy environment alias",
+    "text": "parser.add_argument(\"--host\", default=\"findudu.metrix.com.ai\")"
+  },
+  {
+    "path": "scripts/bootstrap-dev.py",
+    "line": 16,
+    "reason": "Existing cloud/database resource, URL, or legacy environment alias",
+    "text": "'DATABASE_URL': f'postgresql+asyncpg://findudu:{password}@127.0.0.1:55432/findudu',"
+  },
+  {
+    "path": "scripts/bootstrap-dev.py",
+    "line": 17,
+    "reason": "Existing cloud/database resource, URL, or legacy environment alias",
+    "text": "'TEST_DATABASE_URL': f'postgresql+asyncpg://findudu:{password}@127.0.0.1:55432/findudu_test',"
+  },
+  {
+    "path": "scripts/provision-free-preview.py",
+    "line": 30,
+    "reason": "Existing cloud/database resource, URL, or legacy environment alias",
+    "text": "REPO = \"https://github.com/mi-llen-nial/findudu\""
+  },
+  {
+    "path": "scripts/provision-free-preview.py",
+    "line": 32,
+    "reason": "Existing cloud/database resource, URL, or legacy environment alias",
+    "text": "(\"findudu-preview\", \"findudu\", \"NEON_PRIMARY_PROJECT_ID\", \"DATABASE_URL\"),"
+  },
+  {
+    "path": "scripts/provision-free-preview.py",
+    "line": 34,
+    "reason": "Existing cloud/database resource, URL, or legacy environment alias",
+    "text": "\"findudu-deletion-journal\","
+  },
+  {
+    "path": "scripts/provision-free-preview.py",
+    "line": 35,
+    "reason": "Existing cloud/database resource, URL, or legacy environment alias",
+    "text": "\"findudu_journal\","
+  },
+  {
+    "path": "scripts/provision-free-preview.py",
+    "line": 199,
+    "reason": "Existing cloud/database resource, URL, or legacy environment alias",
+    "text": "\"name\": \"findudu-preview\","
+  },
+  {
+    "path": "scripts/provision-free-preview.py",
+    "line": 244,
+    "reason": "Existing cloud/database resource, URL, or legacy environment alias",
+    "text": "\"name\": \"findudu-preview\","
+  },
+  {
+    "path": "scripts/provision-free-preview.py",
+    "line": 453,
+    "reason": "Existing cloud/database resource, URL, or legacy environment alias",
+    "text": "fd, temporary = tempfile.mkstemp(prefix=\".findudu-preview-\", dir=path.parent)"
+  },
+  {
+    "path": "scripts/provision-free-preview.py",
+    "line": 534,
+    "reason": "Existing cloud/database resource, URL, or legacy environment alias",
+    "text": "render, \"/services\", \"service\", ownerId=owner_id, name=\"findudu-preview\""
+  },
+  {
+    "path": "scripts/provision-free-preview.py",
+    "line": 537,
+    "reason": "Existing cloud/database resource, URL, or legacy environment alias",
+    "text": "service for service in services if service.get(\"name\") == \"findudu-preview\""
+  },
+  {
+    "path": "scripts/production-preflight.py",
+    "line": 210,
+    "reason": "Existing cloud/database resource, URL, or legacy environment alias",
+    "text": "\"findudu-production\","
+  },
+  {
+    "path": "ios/Niti.xcodeproj/project.pbxproj",
+    "line": 73,
+    "reason": "Bundle/signing, persisted storage, notification identity, old URL scheme, or environment alias",
+    "text": "632BCDA2F97489D257394235 = {isa = XCBuildConfiguration;  buildSettings = { PRODUCT_NAME = \"$(TARGET_NAME)\"; PRODUCT_BUNDLE_IDENTIFIER = app.findudu.tests; GENERATE_INFOPLIST_FILE = YES; TARGETED_DEVICE_FAMILY = 1; CODE_SIGN_STYLE = Automatic; TEST_HOST = \"$(BU"
+  },
+  {
+    "path": "ios/Niti.xcodeproj/project.pbxproj",
+    "line": 74,
+    "reason": "Bundle/signing, persisted storage, notification identity, old URL scheme, or environment alias",
+    "text": "76349A048AE394AB0B66D15C = {isa = XCBuildConfiguration;  buildSettings = { PRODUCT_NAME = \"$(TARGET_NAME)\"; PRODUCT_BUNDLE_IDENTIFIER = app.findudu.tests; GENERATE_INFOPLIST_FILE = YES; TARGETED_DEVICE_FAMILY = 1; CODE_SIGN_STYLE = Automatic; TEST_HOST = \"$(BU"
+  },
+  {
+    "path": "ios/Niti.xcodeproj/project.pbxproj",
+    "line": 75,
+    "reason": "Bundle/signing, persisted storage, notification identity, old URL scheme, or environment alias",
+    "text": "C1CF28E8801291EED0FDEDB1 = {isa = XCBuildConfiguration;  buildSettings = { PRODUCT_NAME = \"$(TARGET_NAME)\"; PRODUCT_BUNDLE_IDENTIFIER = app.findudu.tests; GENERATE_INFOPLIST_FILE = YES; TARGETED_DEVICE_FAMILY = 1; CODE_SIGN_STYLE = Automatic; TEST_HOST = \"$(BU"
+  },
+  {
+    "path": "ios/Niti.xcodeproj/project.pbxproj",
+    "line": 83,
+    "reason": "Bundle/signing, persisted storage, notification identity, old URL scheme, or environment alias",
+    "text": "BFD40536069DD2AC5F0E2C52 = {isa = XCBuildConfiguration;  buildSettings = { PRODUCT_NAME = \"$(TARGET_NAME)\"; PRODUCT_BUNDLE_IDENTIFIER = app.findudu.uitests; GENERATE_INFOPLIST_FILE = YES; TARGETED_DEVICE_FAMILY = 1; CODE_SIGN_STYLE = Automatic; TEST_TARGET_NAM"
+  },
+  {
+    "path": "ios/Niti.xcodeproj/project.pbxproj",
+    "line": 84,
+    "reason": "Bundle/signing, persisted storage, notification identity, old URL scheme, or environment alias",
+    "text": "92B31B644CE2E9DBFFDBD1A0 = {isa = XCBuildConfiguration;  buildSettings = { PRODUCT_NAME = \"$(TARGET_NAME)\"; PRODUCT_BUNDLE_IDENTIFIER = app.findudu.uitests; GENERATE_INFOPLIST_FILE = YES; TARGETED_DEVICE_FAMILY = 1; CODE_SIGN_STYLE = Automatic; TEST_TARGET_NAM"
+  },
+  {
+    "path": "ios/Niti.xcodeproj/project.pbxproj",
+    "line": 85,
+    "reason": "Bundle/signing, persisted storage, notification identity, old URL scheme, or environment alias",
+    "text": "DF874BE45F107653D6E367E6 = {isa = XCBuildConfiguration;  buildSettings = { PRODUCT_NAME = \"$(TARGET_NAME)\"; PRODUCT_BUNDLE_IDENTIFIER = app.findudu.uitests; GENERATE_INFOPLIST_FILE = YES; TARGETED_DEVICE_FAMILY = 1; CODE_SIGN_STYLE = Automatic; TEST_TARGET_NAM"
+  },
+  {
+    "path": "ios/NitiUITests/LaunchTests.swift",
+    "line": 5,
+    "reason": "Bundle/signing, persisted storage, notification identity, old URL scheme, or environment alias",
+    "text": "guard let path = (ProcessInfo.processInfo.environment[\"NITI_PASSWORD_UI_CREDENTIALS\"] ?? ProcessInfo.processInfo.environment[\"FINDUDU_PASSWORD_UI_CREDENTIALS\"]) else {"
+  },
+  {
+    "path": "ios/NitiUITests/LaunchTests.swift",
+    "line": 70,
+    "reason": "Bundle/signing, persisted storage, notification identity, old URL scheme, or environment alias",
+    "text": "guard (ProcessInfo.processInfo.environment[\"NITI_PASSWORD_UI_CREDENTIALS\"] ?? ProcessInfo.processInfo.environment[\"FINDUDU_PASSWORD_UI_CREDENTIALS\"]) != nil else {"
+  },
+  {
+    "path": "ios/NitiTests/ContractTests.swift",
+    "line": 11,
+    "reason": "Compatibility regression or unchanged test address",
+    "text": "guard base.host == \"findudu-preview.onrender.com\" else {"
+  },
+  {
+    "path": "ios/NitiTests/ContractTests.swift",
+    "line": 151,
+    "reason": "Compatibility regression or unchanged test address",
+    "text": "kSecAttrService as String: \"findudu.session\","
+  },
+  {
+    "path": "ios/NitiTests/ContractTests.swift",
+    "line": 160,
+    "reason": "Compatibility regression or unchanged test address",
+    "text": "kSecAttrService as String: \"findudu.session\","
+  },
+  {
+    "path": "ios/NitiTests/ContractTests.swift",
+    "line": 167,
+    "reason": "Compatibility regression or unchanged test address",
+    "text": ").appendingPathComponent(\"Findudu\", isDirectory: true)"
+  },
+  {
+    "path": "ios/NitiTests/ContractTests.swift",
+    "line": 175,
+    "reason": "Compatibility regression or unchanged test address",
+    "text": "XCTAssertEqual(Bundle.main.bundleIdentifier, \"app.findudu.ios\")"
+  },
+  {
+    "path": "ios/NitiTests/ContractTests.swift",
+    "line": 179,
+    "reason": "Compatibility regression or unchanged test address",
+    "text": "XCTAssertTrue(schemes.contains(\"findudu\"))"
+  },
+  {
+    "path": "ios/NitiTests/ContractTests.swift",
+    "line": 387,
+    "reason": "Compatibility regression or unchanged test address",
+    "text": "await context.state.handleURL(URL(string: \"findudu://case/test-case\")!)"
+  },
+  {
+    "path": "ios/NitiTests/ContractTests.swift",
+    "line": 410,
+    "reason": "Compatibility regression or unchanged test address",
+    "text": "for scheme in [\"findudu\", \"niti\"] {"
+  },
+  {
+    "path": "ios/NitiTests/ContractTests.swift",
+    "line": 418,
+    "reason": "Compatibility regression or unchanged test address",
+    "text": "await context.state.handleURL(URL(string: \"https://findudu-preview.onrender.com/i/legacy-invite\")!)"
+  },
+  {
+    "path": "ios/NitiTests/ContractTests.swift",
+    "line": 420,
+    "reason": "Compatibility regression or unchanged test address",
+    "text": "await context.state.handleURL(URL(string: \"https://findudu-preview.onrender.com/c/42\")!)"
+  },
+  {
+    "path": "ios/NitiTests/ContractTests.swift",
+    "line": 466,
+    "reason": "Compatibility regression or unchanged test address",
+    "text": "await context.state.handleURL(URL(string: \"https://findudu.example.test/c/42\")!)"
+  },
+  {
+    "path": "ios/Niti/Configuration/Local.xcconfig.example",
+    "line": 5,
+    "reason": "Bundle/signing, persisted storage, notification identity, old URL scheme, or environment alias",
+    "text": "NITI_BUNDLE_ID = app.findudu.ios"
+  },
+  {
+    "path": "ios/Niti/Configuration/DebugDevice.xcconfig.example",
+    "line": 3,
+    "reason": "Bundle/signing, persisted storage, notification identity, old URL scheme, or environment alias",
+    "text": "API_BASE_URL[sdk=iphoneos*] = https:/$()/findudu-preview.onrender.com"
+  },
+  {
+    "path": "ios/Niti/Configuration/DebugDevice.xcconfig.example",
+    "line": 4,
+    "reason": "Bundle/signing, persisted storage, notification identity, old URL scheme, or environment alias",
+    "text": "PUBLIC_WEB_URL[sdk=iphoneos*] = https:/$()/findudu-preview.onrender.com"
+  },
+  {
+    "path": "ios/Niti/Configuration/Debug.xcconfig",
+    "line": 5,
+    "reason": "Bundle/signing, persisted storage, notification identity, old URL scheme, or environment alias",
+    "text": "NITI_BUNDLE_ID = app.findudu.ios"
+  },
+  {
+    "path": "ios/Niti/Configuration/Release.xcconfig",
+    "line": 5,
+    "reason": "Bundle/signing, persisted storage, notification identity, old URL scheme, or environment alias",
+    "text": "NITI_BUNDLE_ID = app.findudu.ios"
+  },
+  {
+    "path": "ios/Niti/Configuration/Debug-Info.plist",
+    "line": 33,
+    "reason": "Bundle/signing, persisted storage, notification identity, old URL scheme, or environment alias",
+    "text": "<string>findudu</string>"
+  },
+  {
+    "path": "ios/Niti/Configuration/Debug-Info.plist",
+    "line": 36,
+    "reason": "Bundle/signing, persisted storage, notification identity, old URL scheme, or environment alias",
+    "text": "<string>findudu</string>"
+  },
+  {
+    "path": "ios/Niti/Configuration/Release-Info.plist",
+    "line": 33,
+    "reason": "Bundle/signing, persisted storage, notification identity, old URL scheme, or environment alias",
+    "text": "<string>findudu</string>"
+  },
+  {
+    "path": "ios/Niti/Configuration/Release-Info.plist",
+    "line": 36,
+    "reason": "Bundle/signing, persisted storage, notification identity, old URL scheme, or environment alias",
+    "text": "<string>findudu</string>"
+  },
+  {
+    "path": "ios/Niti/Configuration/Staging.xcconfig",
+    "line": 5,
+    "reason": "Bundle/signing, persisted storage, notification identity, old URL scheme, or environment alias",
+    "text": "NITI_BUNDLE_ID = app.findudu.ios"
+  },
+  {
+    "path": "ios/Niti/Configuration/Distribution.local.xcconfig",
+    "line": 3,
+    "reason": "Bundle/signing, persisted storage, notification identity, old URL scheme, or environment alias",
+    "text": "NITI_BUNDLE_ID = app.findudu.ios"
+  },
+  {
+    "path": "ios/Niti/Configuration/Distribution.local.xcconfig",
+    "line": 6,
+    "reason": "Bundle/signing, persisted storage, notification identity, old URL scheme, or environment alias",
+    "text": "API_BASE_URL = https:/$()/findudu-preview.onrender.com"
+  },
+  {
+    "path": "ios/Niti/Configuration/Distribution.local.xcconfig",
+    "line": 7,
+    "reason": "Bundle/signing, persisted storage, notification identity, old URL scheme, or environment alias",
+    "text": "PUBLIC_WEB_URL = https:/$()/findudu-preview.onrender.com"
+  },
+  {
+    "path": "ios/Niti/Configuration/Distribution.xcconfig.example",
+    "line": 4,
+    "reason": "Bundle/signing, persisted storage, notification identity, old URL scheme, or environment alias",
+    "text": "NITI_BUNDLE_ID = app.findudu.ios"
+  },
+  {
+    "path": "ios/Niti/Configuration/Distribution.xcconfig.example",
+    "line": 20,
+    "reason": "Bundle/signing, persisted storage, notification identity, old URL scheme, or environment alias",
+    "text": "// NITI_ASSOCIATED_DOMAIN = findudu.your-domain.kz"
+  },
+  {
+    "path": "ios/Niti/Configuration/Staging-Info.plist",
+    "line": 33,
+    "reason": "Bundle/signing, persisted storage, notification identity, old URL scheme, or environment alias",
+    "text": "<string>findudu</string>"
+  },
+  {
+    "path": "ios/Niti/Configuration/Staging-Info.plist",
+    "line": 36,
+    "reason": "Bundle/signing, persisted storage, notification identity, old URL scheme, or environment alias",
+    "text": "<string>findudu</string>"
+  },
+  {
+    "path": "ios/Niti/Configuration/DebugDevice.local.xcconfig",
+    "line": 1,
+    "reason": "Bundle/signing, persisted storage, notification identity, old URL scheme, or environment alias",
+    "text": "API_BASE_URL[sdk=iphoneos*] = https:/$()/findudu-preview.onrender.com"
+  },
+  {
+    "path": "ios/Niti/Configuration/DebugDevice.local.xcconfig",
+    "line": 2,
+    "reason": "Bundle/signing, persisted storage, notification identity, old URL scheme, or environment alias",
+    "text": "PUBLIC_WEB_URL[sdk=iphoneos*] = https:/$()/findudu-preview.onrender.com"
+  },
+  {
+    "path": "ios/Niti/Core/APIClient.swift",
+    "line": 105,
+    "reason": "Bundle/signing, persisted storage, notification identity, old URL scheme, or environment alias",
+    "text": "private static let service = \"findudu.session\""
+  },
+  {
+    "path": "ios/Niti/Core/APIClient.swift",
+    "line": 152,
+    "reason": "Bundle/signing, persisted storage, notification identity, old URL scheme, or environment alias",
+    "text": "static let sessionExpired = Notification.Name(\"findudu.sessionExpired\")"
+  },
+  {
+    "path": "ios/Niti/Core/APIClient.swift",
+    "line": 153,
+    "reason": "Bundle/signing, persisted storage, notification identity, old URL scheme, or environment alias",
+    "text": "static let termsRequired = Notification.Name(\"findudu.termsRequired\")"
+  },
+  {
+    "path": "ios/Niti/Core/APIClient.swift",
+    "line": 158,
+    "reason": "Bundle/signing, persisted storage, notification identity, old URL scheme, or environment alias",
+    "text": "private static let logger = Logger(subsystem: \"app.findudu.ios\", category: \"network\")"
+  },
+  {
+    "path": "ios/Niti/Core/CacheStore.swift",
+    "line": 12,
+    "reason": "Bundle/signing, persisted storage, notification identity, old URL scheme, or environment alias",
+    "text": ").appendingPathComponent(\"Findudu\", isDirectory: true)"
+  },
+  {
+    "path": "ios/Niti/App/AppState.swift",
+    "line": 305,
+    "reason": "Bundle/signing, persisted storage, notification identity, old URL scheme, or environment alias",
+    "text": "let nativeScheme = [\"findudu\", \"niti\"].contains(url.scheme?.lowercased() ?? \"\")"
+  },
+  {
+    "path": "ios/Niti/App/AppState.swift",
+    "line": 342,
+    "reason": "Bundle/signing, persisted storage, notification identity, old URL scheme, or environment alias",
+    "text": "NotificationCenter.default.publisher(for: Notification.Name(\"findudu.pushEvent\"))"
+  },
+  {
+    "path": "ios/Niti/App/PushDelegate.swift",
+    "line": 33,
+    "reason": "Bundle/signing, persisted storage, notification identity, old URL scheme, or environment alias",
+    "text": "NotificationCenter.default.post(name: Notification.Name(\"findudu.pushEvent\"), object: id)"
+  },
+  {
+    "path": "backend/app/main.py",
+    "line": 19,
+    "reason": "Authentication/cookie/storage/delivery/logging contract or old sender compatibility",
+    "text": "logger = logging.getLogger(\"findudu.api\")"
+  },
+  {
+    "path": "backend/app/main.py",
+    "line": 22,
+    "reason": "Authentication/cookie/storage/delivery/logging contract or old sender compatibility",
+    "text": "if not any(handler.get_name() == \"findudu-api\" for handler in logger.handlers):"
+  },
+  {
+    "path": "backend/app/main.py",
+    "line": 24,
+    "reason": "Authentication/cookie/storage/delivery/logging contract or old sender compatibility",
+    "text": "handler.set_name(\"findudu-api\")"
+  },
+  {
+    "path": "backend/tests/test_admin.py",
+    "line": 36,
+    "reason": "Compatibility regression or unchanged test address",
+    "text": "return env[0].cookies.get(\"findudu_csrf\"), headers"
+  },
+  {
+    "path": "backend/tests/test_hosting.py",
+    "line": 37,
+    "reason": "Compatibility regression or unchanged test address",
+    "text": "\"email_from\": \"Niti <sender@findudu.kz>\","
+  },
+  {
+    "path": "backend/tests/test_hosting.py",
+    "line": 38,
+    "reason": "Compatibility regression or unchanged test address",
+    "text": "\"support_email\": \"support@findudu.kz\","
+  },
+  {
+    "path": "backend/tests/test_hosting.py",
+    "line": 39,
+    "reason": "Compatibility regression or unchanged test address",
+    "text": "\"public_web_url\": \"https://findudu-preview.onrender.com\","
+  },
+  {
+    "path": "backend/tests/test_hosting.py",
+    "line": 40,
+    "reason": "Compatibility regression or unchanged test address",
+    "text": "\"api_public_url\": \"https://findudu-preview.onrender.com\","
+  },
+  {
+    "path": "backend/tests/test_hosting.py",
+    "line": 44,
+    "reason": "Compatibility regression or unchanged test address",
+    "text": "\"database_url\": \"postgresql://test:secret@ep-primary.aws.neon.tech/findudu?sslmode=require&channel_binding=require\","
+  },
+  {
+    "path": "backend/tests/test_hosting.py",
+    "line": 214,
+    "reason": "Compatibility regression or unchanged test address",
+    "text": "initialize(first, \"findudu.metrix.com.ai\")"
+  },
+  {
+    "path": "backend/tests/test_hosting.py",
+    "line": 215,
+    "reason": "Compatibility regression or unchanged test address",
+    "text": "initialize(second, \"findudu.metrix.com.ai\")"
+  },
+  {
+    "path": "backend/tests/test_hosting.py",
+    "line": 220,
+    "reason": "Compatibility regression or unchanged test address",
+    "text": "initialize(first, \"findudu.metrix.com.ai\")"
+  },
+  {
+    "path": "backend/tests/test_hosting.py",
+    "line": 264,
+    "reason": "Compatibility regression or unchanged test address",
+    "text": "initialize(target, \"findudu.metrix.com.ai\", preview=True)"
+  },
+  {
+    "path": "backend/tests/test_auth.py",
+    "line": 407,
+    "reason": "Compatibility regression or unchanged test address",
+    "text": "public_web_url=\"https://findudu.kz\","
+  },
+  {
+    "path": "backend/tests/test_auth.py",
+    "line": 408,
+    "reason": "Compatibility regression or unchanged test address",
+    "text": "api_public_url=\"https://api.findudu.kz\","
+  },
+  {
+    "path": "backend/tests/test_auth.py",
+    "line": 409,
+    "reason": "Compatibility regression or unchanged test address",
+    "text": "email_from=\"Niti <noreply@findudu.kz>\","
+  },
+  {
+    "path": "backend/tests/test_auth.py",
+    "line": 410,
+    "reason": "Compatibility regression or unchanged test address",
+    "text": "support_email=\"support@findudu.kz\","
+  },
+  {
+    "path": "backend/tests/test_auth.py",
+    "line": 416,
+    "reason": "Compatibility regression or unchanged test address",
+    "text": "for invalid in (\"\", \"missing-at\", \"noreply@example.com\", \"Niti <noreply@findudu.TEST>\"):"
+  },
+  {
+    "path": "backend/tests/test_auth.py",
+    "line": 419,
+    "reason": "Compatibility regression or unchanged test address",
+    "text": "for invalid in (\"http://api.findudu.kz\", \"https://\", \"https://secret@api.findudu.kz\"):"
+  },
+  {
+    "path": "backend/tests/test_auth.py",
+    "line": 488,
+    "reason": "Compatibility regression or unchanged test address",
+    "text": "monkeypatch.setattr(settings, \"apns_topic\", \"test.findudu\")"
+  },
+  {
+    "path": "backend/tests/test_auth.py",
+    "line": 546,
+    "reason": "Compatibility regression or unchanged test address",
+    "text": "monkeypatch.setattr(settings, \"apns_topic\", \"test.findudu\")"
+  },
+  {
+    "path": "backend/tests/test_provision_preview.py",
+    "line": 24,
+    "reason": "Compatibility regression or unchanged test address",
+    "text": "return {\"senders\": [{\"email\": \"sender@findudu.kz\", \"active\": True}]}"
+  },
+  {
+    "path": "backend/tests/test_provision_preview.py",
+    "line": 30,
+    "reason": "Compatibility regression or unchanged test address",
+    "text": "provision[\"check_brevo\"](api, {\"EMAIL_FROM\": \"Niti <sender@findudu.kz>\"})"
+  },
+  {
+    "path": "backend/tests/test_provision_preview.py",
+    "line": 40,
+    "reason": "Compatibility regression or unchanged test address",
+    "text": "provision[\"check_brevo\"](api, {\"EMAIL_FROM\": \"Niti <sender@findudu.kz>\"})"
+  },
+  {
+    "path": "backend/tests/test_provision_preview.py",
+    "line": 105,
+    "reason": "Compatibility regression or unchanged test address",
+    "text": "\"name\": \"findudu.kz\","
+  },
+  {
+    "path": "backend/tests/test_provision_preview.py",
+    "line": 115,
+    "reason": "Compatibility regression or unchanged test address",
+    "text": "result = provision[\"check_resend\"](api, {\"EMAIL_FROM\": \"Niti <sender@findudu.kz>\"})"
+  },
+  {
+    "path": "backend/tests/test_provision_preview.py",
+    "line": 138,
+    "reason": "Compatibility regression or unchanged test address",
+    "text": "result = provision[\"check_resend\"](api, {\"EMAIL_FROM\": \"sender@findudu.kz\"})"
+  },
+  {
+    "path": "backend/tests/test_provision_preview.py",
+    "line": 142,
+    "reason": "Compatibility regression or unchanged test address",
+    "text": "provision[\"check_resend\"](api, {\"EMAIL_FROM\": \"sender@findudu.kz\"})"
+  },
+  {
+    "path": "backend/tests/test_provision_preview.py",
+    "line": 163,
+    "reason": "Compatibility regression or unchanged test address",
+    "text": "\"name\": \"findudu.kz\","
+  },
+  {
+    "path": "backend/tests/test_provision_preview.py",
+    "line": 175,
+    "reason": "Compatibility regression or unchanged test address",
+    "text": "result = provision[\"check_resend\"](api, {\"EMAIL_FROM\": \"sender@findudu.kz\"})"
+  },
+  {
+    "path": "backend/tests/test_provision_preview.py",
+    "line": 180,
+    "reason": "Compatibility regression or unchanged test address",
+    "text": "provision[\"check_resend\"](api, {\"EMAIL_FROM\": \"sender@findudu.kz\"})"
+  },
+  {
+    "path": "backend/tests/test_email_providers.py",
+    "line": 14,
+    "reason": "Compatibility regression or unchanged test address",
+    "text": "@pytest.mark.parametrize(\"sender\", [\"Findudu <verified@example.com>\", \"Niti <verified@example.com>\"])"
+  },
+  {
+    "path": "backend/tests/test_email_providers.py",
+    "line": 20,
+    "reason": "Compatibility regression or unchanged test address",
+    "text": "assert \"Niti\" in message[\"subject\"] and \"findudu\" not in message[\"subject\"].lower()"
+  },
+  {
+    "path": "backend/tests/test_email_providers.py",
+    "line": 50,
+    "reason": "Compatibility regression or unchanged test address",
+    "text": "\"from\": \"Findudu <verified@example.com>\","
+  },
+  {
+    "path": "backend/tests/test_email_providers.py",
+    "line": 58,
+    "reason": "Compatibility regression or unchanged test address",
+    "text": "assert requests[0][\"sender\"] == {\"email\": \"verified@example.com\", \"name\": \"Findudu\"}"
+  },
+  {
+    "path": "backend/tests/test_api_contract.py",
+    "line": 15,
+    "reason": "Compatibility regression or unchanged test address",
+    "text": "logger = logging.getLogger(\"findudu.api\")"
+  },
+  {
+    "path": "backend/tests/test_api_contract.py",
+    "line": 30,
+    "reason": "Compatibility regression or unchanged test address",
+    "text": "logger = logging.getLogger(\"findudu.api\")"
+  },
+  {
+    "path": "backend/tests/test_api_contract.py",
+    "line": 63,
+    "reason": "Compatibility regression or unchanged test address",
+    "text": "logger = logging.getLogger(\"findudu.api\")"
+  },
+  {
+    "path": "backend/tests/test_api_contract.py",
+    "line": 66,
+    "reason": "Compatibility regression or unchanged test address",
+    "text": "assert len([handler for handler in logger.handlers if handler.get_name() == \"findudu-api\"]) == 1"
+  },
+  {
+    "path": "backend/app/core/config.py",
+    "line": 14,
+    "reason": "Authentication/cookie/storage/delivery/logging contract or old sender compatibility",
+    "text": "database_url: str = \"postgresql+asyncpg://findudu:findudu@localhost:5432/findudu\""
+  },
+  {
+    "path": "backend/app/core/config.py",
+    "line": 17,
+    "reason": "Authentication/cookie/storage/delivery/logging contract or old sender compatibility",
+    "text": "test_database_url: str = \"postgresql+asyncpg://findudu:findudu@localhost:5432/findudu_test\""
+  },
+  {
+    "path": "backend/app/core/config.py",
+    "line": 20,
+    "reason": "Authentication/cookie/storage/delivery/logging contract or old sender compatibility",
+    "text": "jwt_issuer: str = \"findudu\""
+  },
+  {
+    "path": "backend/app/core/config.py",
+    "line": 21,
+    "reason": "Authentication/cookie/storage/delivery/logging contract or old sender compatibility",
+    "text": "jwt_audience: str = \"findudu-ios\""
+  },
+  {
+    "path": "backend/app/core/config.py",
+    "line": 29,
+    "reason": "Authentication/cookie/storage/delivery/logging contract or old sender compatibility",
+    "text": "email_from: str = \"Niti <noreply@findudu.local>\""
+  },
+  {
+    "path": "backend/app/admin/router.py",
+    "line": 323,
+    "reason": "Authentication/cookie/storage/delivery/logging contract or old sender compatibility",
+    "text": "\"findudu_staff\", token, max_age=7200, httponly=True, secure=secure, samesite=\"strict\", path=\"/admin\""
+  },
+  {
+    "path": "backend/app/admin/router.py",
+    "line": 326,
+    "reason": "Authentication/cookie/storage/delivery/logging contract or old sender compatibility",
+    "text": "\"findudu_csrf\", csrf, max_age=7200, httponly=True, secure=secure, samesite=\"strict\", path=\"/admin\""
+  },
+  {
+    "path": "backend/app/admin/router.py",
+    "line": 333,
+    "reason": "Authentication/cookie/storage/delivery/logging contract or old sender compatibility",
+    "text": "token = request.cookies.get(\"findudu_staff\")"
+  },
+  {
+    "path": "backend/app/admin/router.py",
+    "line": 365,
+    "reason": "Authentication/cookie/storage/delivery/logging contract or old sender compatibility",
+    "text": "context={\"csrf\": request.cookies.get(\"findudu_csrf\", \"\"), \"operation_id\": str(uuid4()), **context},"
+  },
+  {
+    "path": "backend/app/admin/router.py",
+    "line": 680,
+    "reason": "Authentication/cookie/storage/delivery/logging contract or old sender compatibility",
+    "text": "response.delete_cookie(\"findudu_staff\", path=\"/admin\")"
+  },
+  {
+    "path": "backend/app/admin/router.py",
+    "line": 681,
+    "reason": "Authentication/cookie/storage/delivery/logging contract or old sender compatibility",
+    "text": "response.delete_cookie(\"findudu_csrf\", path=\"/admin\")"
+  },
+  {
+    "path": "backend/app/admin/router.py",
+    "line": 748,
+    "reason": "Authentication/cookie/storage/delivery/logging contract or old sender compatibility",
+    "text": "native_url=f\"findudu://case/{case.id}\","
+  },
+  {
+    "path": "backend/app/admin/router.py",
+    "line": 772,
+    "reason": "Authentication/cookie/storage/delivery/logging contract or old sender compatibility",
+    "text": "native_url=f\"findudu://invite/{token}\" if valid else f\"findudu://case/{case.id}\","
+  },
+  {
+    "path": "backend/app/integrations/deletion_journal.py",
+    "line": 21,
+    "reason": "Authentication/cookie/storage/delivery/logging contract or old sender compatibility",
+    "text": "\"findudu_deletion_journal\","
+  },
+  {
+    "path": "backend/app/integrations/email.py",
+    "line": 25,
+    "reason": "Authentication/cookie/storage/delivery/logging contract or old sender compatibility",
+    "text": "sender = formataddr((\"Niti\", address)) if name.casefold() in {\"\", \"findudu\", \"niti\"} else settings.email_from"
+  },
+  {
+    "path": "backend/app/integrations/email.py",
+    "line": 40,
+    "reason": "Authentication/cookie/storage/delivery/logging contract or old sender compatibility",
+    "text": "mail[\"Message-ID\"] = f\"<{dedupe_key.replace('/', '.')}@findudu.local>\""
+  },
+  {
+    "path": "backend/app/integrations/email.py",
+    "line": 55,
+    "reason": "Authentication/cookie/storage/delivery/logging contract or old sender compatibility",
+    "text": "\"headers\": {\"idempotencyKey\": str(uuid5(NAMESPACE_URL, \"findudu/email/\" + dedupe_key))},"
+  },
+  {
+    "path": "backend/app/integrations/apns.py",
+    "line": 127,
+    "reason": "Authentication/cookie/storage/delivery/logging contract or old sender compatibility",
+    "text": "push_id = str(uuid5(NAMESPACE_URL, f\"findudu:{job.reference_id}:{device_id}\"))"
+  },
+  {
+    "path": "backend/app/jobs/worker.py",
+    "line": 21,
+    "reason": "Authentication/cookie/storage/delivery/logging contract or old sender compatibility",
+    "text": "logger = logging.getLogger(\"findudu.worker\")"
+  },
+  {
+    "path": "backend/app/modules/auth/schemas.py",
+    "line": 63,
+    "reason": "Authentication/cookie/storage/delivery/logging contract or old sender compatibility",
+    "text": "\"findudu\","
+  },
+  {
+    "path": "backend/app/modules/auth/router.py",
+    "line": 381,
+    "reason": "Authentication/cookie/storage/delivery/logging contract or old sender compatibility",
+    "text": "topic = settings.apns_topic or settings.ios_bundle_id or \"local.findudu\""
+  },
+  {
+    "path": "backend/migrations/versions/0001_initial_initial_findudu_schema.py",
+    "line": 1,
+    "reason": "Applied migration history",
+    "text": "\"\"\"Initial Findudu schema"
+  }
+]

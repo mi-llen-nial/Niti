@@ -1,0 +1,21 @@
+// Copy to Distribution.local.xcconfig. No private keys belong in this file.
+// Existing metrix Apple Developer team; verify this is the selected owner before upload.
+NITI_TEAM_ID = A48N5PU8DJ
+NITI_BUNDLE_ID = app.findudu.ios
+NITI_MARKETING_VERSION = 1.0.0
+NITI_BUILD_NUMBER = 5
+
+// Set the live service used by testers. The guard rejects these placeholders.
+API_BASE_URL = https:/$()/api.example.invalid
+PUBLIC_WEB_URL = https:/$()/example.invalid
+// Test hosting can take about a minute to wake; client clamps this to 25...120 seconds.
+API_REQUEST_TIMEOUT = 90
+
+APNS_ENABLED = NO
+APNS_ENVIRONMENT = production
+NITI_ENTITLEMENTS = Niti/Configuration/Local.entitlements
+NITI_ASSOCIATED_DOMAIN =
+// Universal Links require a registered capability and a verified AASA on your domain.
+// NITI_ENTITLEMENTS = Niti/Configuration/Links.entitlements
+// NITI_ASSOCIATED_DOMAIN = findudu.your-domain.kz
+// For APNs + links use Connected.entitlements and APNS_ENABLED=YES.

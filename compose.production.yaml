@@ -1,0 +1,58 @@
+# Use with compose.yaml, an explicit --env-file, and --profile deployment.
+name: findudu-production
+
+x-hardened: &hardened
+  init: true
+  read_only: true
+  tmpfs:
+    - /tmp:rw,noexec,nosuid,size=32m
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  pids_limit: 256
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: '3'
+
+services:
+  db:
+    platform: linux/amd64
+    networks: [backend]
+    logging:
+      driver: json-file
+      options: {max-size: 10m, max-file: '3'}
+  migrate:
+    <<: *hardened
+    networks: [backend]
+  api:
+    <<: *hardened
+    command: [uvicorn, app.main:app, --host, 0.0.0.0, --port, '8000', --no-access-log,
+              --proxy-headers, --forwarded-allow-ips, '${PROXY_IPV4_ADDRESS:-172.30.93.2}',
+              --timeout-keep-alive, '5', --limit-concurrency, '200']
+    networks: [backend, edge]
+  worker:
+    <<: *hardened
+    networks: [backend, egress]
+    healthcheck:
+      test: [CMD, python, -m, app.jobs.health]
+      interval: 30s
+      timeout: 5s
+      start_period: 45s
+      retries: 3
+  proxy:
+    networks:
+      edge:
+        ipv4_address: ${PROXY_IPV4_ADDRESS:-172.30.93.2}
+    logging:
+      driver: json-file
+      options: {max-size: 10m, max-file: '3'}
+
+networks:
+  backend:
+    internal: true
+  edge:
+    ipam:
+      config:
+        - subnet: ${PROXY_NETWORK_CIDR:-172.30.93.0/28}
+  egress:
