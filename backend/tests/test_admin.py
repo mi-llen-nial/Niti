@@ -63,7 +63,7 @@ async def test_report_checks_private_acl_and_retry(admin_env):
     _, stranger = users[3]
     c = await case(admin_env, author)
     h = await hint(admin_env, c, helper)
-    payload = {"target_type": "hint", "target_id": h["id"], "reason": "false_hint", "details": ""}
+    payload = {"target_type": "hint", "target_id": h["id"], "reason": "false_hint", "details": "Это мой текст жалобы."}
     await call(admin_env, "POST", "/reports", stranger, payload, 404)
     key = str(uuid4())
     first = await call(admin_env, "POST", "/reports", author, payload, 201, key)
@@ -72,6 +72,7 @@ async def test_report_checks_private_acl_and_retry(admin_env):
     await call(admin_env, "POST", "/reports", author, {**payload, "reason": "spam"}, 409, key)
     assert (await call(admin_env, "GET", "/me/reports", stranger))["items"] == []
     assert "details" not in first and "helper" not in first
+    assert (await call(admin_env, "GET", "/me/reports", author))["items"][0]["details"] == payload["details"]
 
 
 @pytest.mark.asyncio
@@ -178,6 +179,15 @@ async def test_banned_user_can_appeal_but_cannot_reenter_product(admin_env):
         {"body": "Прошу пересмотреть обстоятельства решения."},
         201,
     )
+    submitted, = (await call(admin_env, "GET", "/me/appeals", limited))["items"]
+    assert submitted["body"] == "Прошу пересмотреть обстоятельства решения."
+    assert not (await call(admin_env, "GET", "/me/appeals", users[3][1]))["items"]
+    for invalid in ({}, {"outcome": "unknown"}, {"outcome": "overturn"}):
+        response = await admin_env[0].post(
+            "/admin/appeals/" + created["id"],
+            data={"csrf": csrf, "decision": "Пересмотр обстоятельств обращения", **invalid},
+        )
+        assert response.status_code == 422
     response = await admin_env[0].post(
         "/admin/appeals/" + created["id"],
         data={
@@ -221,7 +231,10 @@ async def test_delete_hides_immediately_and_erases_secondary_storage(admin_env):
     users = await people(admin_env)
     author_id, author = users[0]
     _, helper = users[1]
-    c = await case(admin_env, author)
+    from test_case_photos import jpeg
+    assert (await call(admin_env, "PUT", "/me/avatar", author, {"image": jpeg()}))["avatar_version"]
+    c = await case(admin_env, author, photos=[jpeg(), jpeg("purple")])
+    assert c["photo_count"] == 2
     independent = await case(admin_env, helper, category="witnesses")
     h = await hint(admin_env, independent, author, body="Сведения отправителя для последующего удаления.")
     cl = await opened_chat(admin_env, c, author, helper)
@@ -273,8 +286,11 @@ async def test_delete_hides_immediately_and_erases_secondary_storage(admin_env):
     async with admin_env[1]() as db:
         user = await db.get(User, author_id)
         assert user.email is None and user.username is None and user.status == "deleted"
+        assert user.avatar_version is None
+        assert await db.scalar(select(User.avatar_image).where(User.id == author_id)) is None
         record = await db.get(Case, UUID(c["id"]))
         assert record.story == "" and record.answer_hmac is None
+        assert record.photo_count == 0 and await db.scalar(select(Case.photos).where(Case.id == record.id)) is None
         assert (await db.get(Hint, UUID(h["id"]))).removed_at
         assert all(
             x.body is None
@@ -294,3 +310,18 @@ async def test_legal_pages_and_unconfigured_aasa_are_real_routes(admin_env):
         assert response.status_code == 200 and "Niti" in response.text
     response = await admin_env[0].get("/.well-known/apple-app-site-association")
     assert response.status_code == 200 and "applinks" in response.json()
+
+@pytest.mark.asyncio
+async def test_publisher_access_is_scoped_and_revocable(admin_env, monkeypatch):
+    client = admin_env[0]
+    tokens, headers = await login(admin_env, "publisher@example.com")
+    user_id = tokens["user"]["id"]
+    assert (await client.post("/admin/session", headers=headers)).status_code == 403
+    monkeypatch.setattr(settings, "publisher_user_id", user_id)
+    assert (await client.post("/admin/session", headers=headers)).status_code == 200
+    home = await client.get("/admin", follow_redirects=False)
+    assert home.status_code == 303 and home.headers["location"] == "/admin/announcements"
+    assert (await client.get("/admin/audit")).status_code == 403
+    monkeypatch.setattr(settings, "publisher_user_id", "")
+    assert (await client.get("/admin")).status_code == 401
+    assert (await client.get("/v1/me", headers=headers)).status_code == 200

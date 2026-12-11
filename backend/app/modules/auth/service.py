@@ -41,6 +41,14 @@ async def lock_subject(db: AsyncSession, subject: str) -> None:
     await db.execute(text("SELECT pg_advisory_xact_lock(:key)"), {"key": key})
 
 
+async def lock_active_profile(db: AsyncSession, user: User) -> None:
+    # Authentication already loaded this object. Read the committed settings after
+    # acquiring the row lock so two PATCHes merge against the latest profile.
+    await db.refresh(user, with_for_update=True)
+    if user.status != "active":
+        raise AppError(403, "account_limited", "Действие недоступно")
+
+
 def idempotency_key(value: str | None) -> str:
     if not value or len(value) > 128:
         raise AppError(422, "idempotency_key_required", "Не удалось подготовить запрос")
@@ -122,6 +130,7 @@ async def remember(
 def user_dto(user: User) -> dict:
     return {
         "id": user.id,
+        "avatar_version": user.avatar_version,
         "username": user.username,
         "email": user.email,
         "city_id": user.city_id,

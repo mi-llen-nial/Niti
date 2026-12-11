@@ -1,5 +1,7 @@
 # TestFlight: состояние и запуск
 
+20 ноября 2026 года Apple приняла **Niti 1.0.0 (6)** в обработку для TestFlight. Обновлены лента, редактор, карта, входящие и профиль. Идентификатор загрузки `fa78cff6-8efd-435d-96d7-44addea4873f`. [Проверки сборки](../.runtime/redesign6/verification.json).
+
 20 ноября 2026 года Apple приняла **Niti 1.0.0 (5)** в обработку для TestFlight. В сборке новая иконка, знакомство с приложением, фотографии пропаж и находок, сворачиваемый список на карте и поиск места по адресу. Backend развернут на действующем адресе Render. [Проверки и подтверждение загрузки](../.runtime/ux-build5/verification.json).
 
 19 ноября: проект переименован в **Niti**, подписанные Archive/IPA **1.0.0 (4)** проверены; backend 128/128, iOS core 29/29, native UI 1/1 и HTTP/SMTP 8 групп PASS. Новая версия не загружена и не развернута. [Изменения, сохраненные идентификаторы и внешние настройки](RENAMING.md). Описанные ниже build 1–3 и прежние проверки относятся к выпускам до переименования.
@@ -14,7 +16,7 @@ Backend retry TTL остается 300 секунд, HTTP timeout — 120 сек
 
 ## Установка обновления
 
-На iPhone откройте TestFlight и выберите приложение. После обработки и добавления сборки в вашу группу появится **1.0.0 (5)** с кнопкой «Обновить» или «Установить». [Сборки в App Store Connect](https://appstoreconnect.apple.com/apps/6836439668/testflight/ios).
+На iPhone откройте TestFlight и выберите приложение. После обработки и добавления сборки в вашу группу появится **1.0.0 (6)** с кнопкой «Обновить» или «Установить». [Сборки в App Store Connect](https://appstoreconnect.apple.com/apps/6836439668/testflight/ios).
 
 Для подключенного iPhone выполнена прямая developer-установка того же Release build 3. Это отдельный способ доставки, не установка через TestFlight. Обычный Xcode Run исправлен: iPhoneOS Debug использует рабочий сервер; localhost на физическом iPhone теперь останавливает build phase. Simulator сохраняет локальный API. См. [настройки](../ios/CONFIGURATION.md) и [проверку](../.runtime/device-debug-configuration-proof-20261119.json).
 
@@ -93,14 +95,17 @@ backend/.venv/bin/python scripts/provision-free-preview.py --apply
 1. Проверить завершение обработки уже загруженной `1.0.0 (3)` в App Store Connect; повторный upload не требуется. Парольный вход и восстановление сессии уже проверены в нативном Simulator с живым API; пользовательский вход на физическом iPhone остается отдельной проверкой. Внешний API уже проверен обычной учетной записью, включая отклонение неверного пароля; [санитизированный отчет](../.runtime/apple-review-account-proof.json). Проверять build 3 в [App Store Connect → TestFlight](https://appstoreconnect.apple.com/apps/6836439668/testflight/ios); история загрузки build 1 сохранена выше.
 2. Пройти внешний сценарий с несколькими обычными пользователями: onboarding и правила каждым участником, подсказка, согласия, чат, блокировка и удаление. Внешние одиночные smoke подтвердили OTP-вход, парольный вход подготовленной обычной учетной записи, сессию, ленту, reauth, refresh и logout. Парольный вход, восстановление сессии и reauth также прошли в нативном UI с живым API; многопользовательский продуктовый сценарий пока не подтвержден.
 3. В созданную карточку App Store Connect перенести сведения из JSON, заполнить реальные контакты. Для внешней beta использовать подготовленный обычный аккаунт: email и пароль находятся только в локальном [защищенном файле](../.runtime/apple-review-credentials.txt) с правами `0600`. Их нужно перенести в приватные поля доступа App Review; в исходники и публичную документацию секреты не добавлять. Этот вход использует пароль и не требует доступа к почтовому ящику или коду OTP. API-проверка аккаунта и live-сценарии нативного UI подтверждены: вход, восстановление сессии, reauth, отмена удаления и logout. Основной XCTest и отдельный continuation документированы раздельно.
-4. Для последующих сборок использовать игнорируемый `Distribution.local.xcconfig` с действующими HTTPS URL и воспроизводимые команды ниже. Для текущей `1.0.0 (3)` archive, validate, export и upload уже выполнены; повторять их для этой версии не требуется:
+4. Для новой сборки увеличьте `NITI_BUILD_NUMBER` в [Release.xcconfig](../ios/Niti/Configuration/Release.xcconfig). Xcode и CLI используют один файл. В примере ниже замените `1.0.0-13` на версию и номер готовящейся сборки.
 
 ```sh
+build_dir=.runtime/ios-distribution/1.0.0-13
+archive="$build_dir/Niti.xcarchive"
+mkdir -p "$build_dir"
 python3 scripts/ios-release.py check --online
-python3 scripts/ios-release.py archive --allow-provisioning-updates
-python3 scripts/ios-release.py validate
-python3 scripts/ios-release.py export --allow-provisioning-updates
-python3 scripts/ios-release.py upload --allow-provisioning-updates
+python3 scripts/ios-release.py archive --archive "$archive" --allow-provisioning-updates
+python3 scripts/ios-release.py validate --archive "$archive"
+python3 scripts/ios-release.py export --archive "$archive" --output "$build_dir/export" --allow-provisioning-updates
+python3 scripts/ios-release.py upload --archive "$archive" --output "$build_dir/upload" --allow-provisioning-updates
 ```
 
 5. Дождаться обработки сборки Apple, проверить ее в TestFlight на физическом iPhone. Для внешних тестеров пройти beta review. Успешная локальная сборка или ответ upload не равны завершенной обработке Apple.

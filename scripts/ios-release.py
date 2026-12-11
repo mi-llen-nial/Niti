@@ -23,7 +23,6 @@ from ios_release_guard import validate_settings
 
 ROOT = Path(__file__).resolve().parents[1]
 PROJECT = ROOT / "ios/Niti.xcodeproj"
-DEFAULT_CONFIG = ROOT / "ios/Niti/Configuration/Distribution.local.xcconfig"
 OUTPUT = ROOT / ".runtime/ios-distribution"
 
 
@@ -215,7 +214,7 @@ def main():
             "upload",
         ],
     )
-    parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
+    parser.add_argument("--config", type=Path, help="Optional xcconfig overriding the scheme’s Release settings")
     parser.add_argument(
         "--archive",
         type=Path,

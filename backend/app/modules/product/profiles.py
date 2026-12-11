@@ -1,4 +1,5 @@
 from .dto import (
+    CasePhotoDTO,
     DistrictRankingDTO,
     LedgerDTO,
     OK,
@@ -6,13 +7,16 @@ from .dto import (
     ProfileDTO,
     ProgressionDTO,
     ThanksDTO,
+    ThanksRecipientDTO,
     UserRankingDTO,
 )
+import base64
 import re
-from uuid import UUID
+from uuid import UUID, uuid4
 from datetime import datetime
 from zoneinfo import ZoneInfo
 from fastapi import APIRouter, Depends, Query, Request
+from starlette.concurrency import run_in_threadpool
 from sqlalchemy import select, func, text, or_
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.errors import AppError
@@ -21,8 +25,11 @@ from app.db.base import utcnow
 from app.db.session import get_db
 from app.modules.auth.deps import current_user
 from app.modules.auth.models import User
-from .models import Case, Hint, Ledger, Resolution, Thanks
-from .schemas import PublicationConsent, ThanksCreate
+from app.modules.auth.schemas import UserDTO
+from app.modules.auth.service import lock_active_profile, user_dto
+from .models import Case, Claim, Hint, Ledger, Resolution, Thanks
+from .photos import clean_photo
+from .schemas import AvatarUpload, PublicationConsent, ThanksCreate
 from .services import (
     blocked,
     blocked_ids,
@@ -38,7 +45,7 @@ from .services import (
     page,
     profile_stats,
     public_policy,
-    user_brief,
+    user_briefs,
     thanks_visibility,
     version,
 )
@@ -95,6 +102,19 @@ async def thanks_dto(db, row, user=None):
     case = await db.get(Case, row.case_id)
     sender = await db.get(User, row.from_user_id)
     recipient = await db.get(User, row.to_user_id)
+    authors = await user_briefs(db, [row.to_user_id] if case.is_anonymous else [row.from_user_id, row.to_user_id])
+    from_user = None if case.is_anonymous else authors.get(row.from_user_id)
+    to_user = authors.get(row.to_user_id)
+    if (user and user.id == row.from_user_id and case.lost_direction == "lost"
+            and not (row.publication_consent == "granted" and row.moderation_status == "published")):
+        named_helper = await db.scalar(
+            select(Hint.id).where(
+                Hint.case_id == case.id, Hint.helper_id == row.to_user_id,
+                Hint.review_status == "helpful", Hint.removed_at.is_(None),
+            ).limit(1)
+        )
+        if not named_helper:
+            to_user = None
     erased = (
         not sender
         or not recipient
@@ -106,11 +126,11 @@ async def thanks_dto(db, row, user=None):
         "case_id": row.case_id,
         "case_number": case.public_number,
         "body": decrypt(row.body) if row.body and not row.deleted_at and not erased else "",
-        "from_user": None if case.is_anonymous else await user_brief(db, row.from_user_id),
+        "from_user": from_user,
         "from_display_name": "Автор дела"
         if case.is_anonymous
-        else (await user_brief(db, row.from_user_id) or {}).get("username", "Удаленный аккаунт"),
-        "to_user": await user_brief(db, row.to_user_id),
+        else (from_user or {}).get("username", "Удаленный аккаунт"),
+        "to_user": to_user,
         "publication_consent": row.publication_consent,
         "moderation_status": row.moderation_status,
         "created_at": row.created_at,
@@ -120,10 +140,7 @@ async def thanks_dto(db, row, user=None):
     }
 
 
-@router.get("/users/{user_id}/profile", response_model=ProfileDTO)
-async def profile(
-    user_id: UUID, db: AsyncSession = Depends(get_db, scope="function"), user: User = Depends(current_user)
-):
+async def visible_profile(db: AsyncSession, user: User, user_id: UUID) -> User:
     other = await db.get(User, user_id)
     if (
         not other
@@ -132,6 +149,59 @@ async def profile(
         or await blocked(db, user.id, user_id)
     ):
         raise AppError(404, "profile_not_found", "Профиль недоступен.")
+    return other
+
+
+@router.get("/users/{user_id}/avatar", response_model=CasePhotoDTO)
+async def avatar(
+    user_id: UUID,
+    version: UUID | None = None,
+    db: AsyncSession = Depends(get_db, scope="function"),
+    user: User = Depends(current_user),
+):
+    other = await visible_profile(db, user, user_id)
+    revision = version or other.avatar_version
+    if revision is not None:
+        image = await db.scalar(
+            select(User.avatar_image).where(User.id == user_id, User.avatar_version == revision)
+        )
+        if image:
+            return {"image": base64.b64encode(image).decode("ascii")}
+    raise AppError(404, "avatar_not_found", "Фото профиля недоступно.")
+
+
+async def save_avatar(db: AsyncSession, user: User, image: bytes | None):
+    await lock_active_profile(db, user)
+    existing = await db.scalar(select(User.avatar_image).where(User.id == user.id))
+    if existing != image:
+        user.avatar_image = image
+        user.avatar_version = uuid4() if image else None
+        await db.flush()
+    return user_dto(user)
+
+
+@router.put("/me/avatar", response_model=UserDTO)
+async def upload_avatar(
+    data: AvatarUpload,
+    db: AsyncSession = Depends(get_db, scope="function"),
+    user: User = Depends(current_user),
+):
+    image = await run_in_threadpool(clean_photo, data.image, square=True)
+    return await save_avatar(db, user, image)
+
+
+@router.delete("/me/avatar", response_model=UserDTO)
+async def delete_avatar(
+    db: AsyncSession = Depends(get_db, scope="function"), user: User = Depends(current_user)
+):
+    return await save_avatar(db, user, None)
+
+
+@router.get("/users/{user_id}/profile", response_model=ProfileDTO)
+async def profile(
+    user_id: UUID, db: AsyncSession = Depends(get_db, scope="function"), user: User = Depends(current_user)
+):
+    other = await visible_profile(db, user, user_id)
     stats = await profile_stats(db, other)
     thanks = (
         await db.scalars(
@@ -146,6 +216,7 @@ async def profile(
     ).all()
     return {
         "id": other.id,
+        "avatar_version": other.avatar_version,
         "username": other.username,
         "district_id": other.district_id,
         "rank": stats["current_rank"],
@@ -182,7 +253,7 @@ async def districts_ranking(
           GROUP BY l.district_id
         ) SELECT d.id AS district_id,d.name,COALESCE(s.score,0)::bigint AS score
         FROM districts d LEFT JOIN scores s ON s.district_id=d.id
-        WHERE d.city_id=:city_id ORDER BY score DESC,d.name,d.id
+        WHERE d.city_id=:city_id AND d.id<>d.city_id ORDER BY score DESC,d.name,d.id
     """),
         {"month": month, "city_id": city_id},
     )
@@ -287,6 +358,44 @@ async def users_ranking(
     )
 
 
+async def thanks_recipients(db, case, resolution, user):
+    """Map selectable references to recipients without exposing a private claim's user ID."""
+    excluded = await blocked_ids(db, user.id)
+    named = (await db.execute(
+        select(User.id, User.username)
+        .join(Hint, Hint.helper_id == User.id)
+        .where(Hint.case_id == case.id, Hint.review_status == "helpful", Hint.removed_at.is_(None),
+               User.status == "active", User.id != user.id, ~User.id.in_(excluded))
+        .distinct().order_by(User.username, User.id)
+    )).all()
+    choices = {uid: ThanksRecipientDTO(id=uid, name=name, is_return_claim=False) for uid, name in named}
+    if (case.lost_direction == "lost" and resolution.participant_confirmed
+            and resolution.outcome in {"item_returned", "pet_returned"} and resolution.claim_id):
+        claim = await db.get(Claim, resolution.claim_id)
+        if claim and claim.case_id == case.id and claim.claimant_id not in choices:
+            person = await db.get(User, claim.claimant_id)
+            if person and person.status == "active" and person.id != user.id and person.id not in excluded:
+                label = "Участник, вернувший питомца" if case.lost_kind == "pet" else "Участник, вернувший вещь"
+                choices[person.id] = ThanksRecipientDTO(id=claim.id, name=label, is_return_claim=True)
+    return choices
+
+
+async def confirmed_result(db, case):
+    result = await db.scalar(select(Resolution).where(Resolution.case_id == case.id, Resolution.status == "confirmed"))
+    if not result:
+        raise AppError(409, "result_required", "Благодарность доступна после результата.")
+    return result
+
+
+@router.get("/cases/{case_id}/thanks/recipients", response_model=list[ThanksRecipientDTO])
+async def list_thanks_recipients(
+    case_id: UUID, db: AsyncSession = Depends(get_db, scope="function"), user: User = Depends(current_user)
+):
+    case = await get_case(db, case_id, user, owner=True)
+    result = await confirmed_result(db, case)
+    return list((await thanks_recipients(db, case, result, user)).values())
+
+
 @router.post("/cases/{case_id}/thanks", response_model=ThanksDTO)
 async def thank(
     case_id: UUID,
@@ -295,30 +404,24 @@ async def thank(
     db: AsyncSession = Depends(get_db, scope="function"),
     user: User = Depends(current_user),
 ):
-    record = await idem(db, user, request, data.model_dump(mode="json"))
+    record = await idem(db, user, request, data.model_dump(mode="json", exclude_none=True))
     c = await get_case(db, case_id, user, write=True, owner=True)
     if record.result_id:
         return await thanks_dto(db, await get_accessible_thanks(db, record.result_id, user), user)
-    r = await db.scalar(
-        select(Resolution).where(Resolution.case_id == c.id, Resolution.status == "confirmed")
-    )
-    if not r:
-        raise AppError(409, "result_required", "Благодарность доступна после результата.")
-    helped = await db.scalar(
-        select(Hint.id)
-        .where(Hint.case_id == c.id, Hint.helper_id == data.to_user_id, Hint.review_status == "helpful")
-        .limit(1)
-    )
-    if not helped or data.to_user_id == user.id or await blocked(db, user.id, data.to_user_id):
+    result = await confirmed_result(db, c)
+    recipients = await thanks_recipients(db, c, result, user)
+    recipient_id = next((
+        uid for uid, choice in recipients.items()
+        if (choice.is_return_claim and choice.id == data.return_claim_id)
+        or (not choice.is_return_claim and choice.id == data.to_user_id)
+    ), None)
+    if recipient_id is None:
         raise AppError(422, "helper_required", "Выберите помощника по делу.")
-    recipient = await db.get(User, data.to_user_id)
-    if not recipient or recipient.status != "active":
-        raise AppError(404, "profile_not_found", "Профиль недоступен.")
     state = public_policy({"body": data.body})
     row = Thanks(
         case_id=c.id,
         from_user_id=user.id,
-        to_user_id=data.to_user_id,
+        to_user_id=recipient_id,
         body=encrypt(data.body),
         moderation_status=state,
     )

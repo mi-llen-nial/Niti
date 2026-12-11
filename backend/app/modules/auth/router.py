@@ -1,5 +1,6 @@
 from datetime import timedelta
 from uuid import UUID
+from typing import Literal
 from fastapi import APIRouter, Depends, Header, Request, Response
 from sqlalchemy import select, update
 from sqlalchemy.dialects.postgresql import insert
@@ -35,6 +36,7 @@ from app.modules.auth.service import (
     challenge_dto,
     idempotency_key,
     lock_subject,
+    lock_active_profile,
     password_login,
     password_reauth,
     rate_limit,
@@ -251,7 +253,7 @@ async def onboarding(
             "Подтвердите возраст и примите правила",
             {"terms_accepted": "Примите действующие правила", "adult_confirmed": "Сервис доступен с 18 лет"},
         )
-    user = await db.scalar(select(User).where(User.id == user.id).with_for_update())
+    await lock_active_profile(db, user)
     await validate_district(db, body.city_id, body.district_id)
     if user.onboarding_completed_at and user.district_id != body.district_id:
         if user.district_changed_at and user.district_changed_at + timedelta(days=30) > utcnow():
@@ -274,7 +276,7 @@ async def update_profile(
     user: User = Depends(current_user),
     db: AsyncSession = Depends(get_db, scope="function"),
 ):
-    user = await db.scalar(select(User).where(User.id == user.id).with_for_update())
+    await lock_active_profile(db, user)
     if body.username:
         await assign_username(db, user, body.username)
     if body.district_id or body.city_id:
@@ -301,7 +303,7 @@ async def update_settings(
     user: User = Depends(current_user),
     db: AsyncSession = Depends(get_db, scope="function"),
 ):
-    user = await db.scalar(select(User).where(User.id == user.id).with_for_update())
+    await lock_active_profile(db, user)
     new = dict(user.settings or {})
     if body.theme is not None:
         new["theme"] = body.theme
@@ -370,6 +372,15 @@ async def username_availability(
     return {"available": exists is None or (user is not None and exists == user.id)}
 
 
+@router.get("/me/devices/status")
+async def push_status(
+    environment: Literal["sandbox", "production"], user: User = Depends(current_user)
+) -> dict[str, bool]:
+    from app.integrations.apns import provider_available
+
+    return {"available": provider_available(environment)}
+
+
 @router.put("/me/devices/{device_id}", status_code=204)
 async def register_device(
     device_id: UUID,
@@ -378,6 +389,8 @@ async def register_device(
     user: User = Depends(current_user),
     db: AsyncSession = Depends(get_db, scope="function"),
 ):
+    if settings.apns_enabled and body.environment not in settings.apns_environments:
+        raise AppError(409, "push_environment_unavailable", "Push для этой сборки пока недоступен")
     topic = settings.apns_topic or settings.ios_bundle_id or "local.findudu"
     await db.execute(update(DeviceToken).where(DeviceToken.device_id == device_id).values(enabled=False))
     stmt = insert(DeviceToken).values(

@@ -6,9 +6,9 @@
   "sku": "findudu-ios",
   "primaryLocale": "ru",
   "version": "1.0.0",
-  "buildNumber": "5",
+  "buildNumber": "19",
   "betaAppDescription": "Niti — городское сообщество взаимной помощи. Публикуйте истории о встречах и потерянных вещах, оставляйте подсказки и подтверждайте результаты. Личная переписка открывается только по взаимному согласию.",
-  "whatToTest": "Выберите фото для пропажи или находки, проверьте черновик, опубликуйте объявление и откройте галерею. На карте сверните список, поменяйте радиус и выполните поиск в новой области. Проверьте вход и сохранение сессии после обновления.",
+  "whatToTest": "Откройте объявление из ленты или карты. Добавьте фотографии к находке, сохраните черновик и вернитесь к нему. Проверьте приватную подсказку, переписку после согласия и сохранение входа после перезапуска.",
   "feedbackEmail": "it@metrix.com.ai",
   "privacyPolicyUrl": "https://findudu-preview.onrender.com/privacy",
   "supportUrl": "https://findudu-preview.onrender.com/support",
@@ -33,21 +33,23 @@
   "testFlightUrl": "https://appstoreconnect.apple.com/apps/6836439668/testflight/ios",
   "buildDelivery": {
     "version": "1.0.0",
-    "buildNumber": "5",
+    "buildNumber": "19",
     "bundleIdentifier": "app.findudu.ios",
+    "uploadedAt": "2026-12-11T06:58:25+00:00",
+    "deliveryId": "d3dbc1f5-e003-4458-937d-0fef95645b34",
     "status": "uploaded_accepted_for_processing",
-    "uploadedAt": "2026-11-20T05:41:28.342000+00:00",
-    "deliveryId": "9a8f512b-2e02-4091-9303-79e6d9366527",
     "processingCompleted": null,
-    "localVerification": ".runtime/ux-build5/verification.json"
+    "localVerification": ".runtime/ios-distribution/1.0.0-19/verification.json"
   },
   "previousBuildDelivery": {
     "version": "1.0.0",
-    "buildNumber": "3",
+    "buildNumber": "14",
+    "bundleIdentifier": "app.findudu.ios",
+    "uploadedAt": "2026-11-20T13:10:34.956000+00:00",
+    "deliveryId": "d3d31141-bffa-44be-abb3-0a97d759263c",
     "status": "uploaded_accepted_for_processing",
-    "uploadedAt": "2026-11-19T03:48:37.641863+00:00",
     "processingCompleted": null,
-    "deliveryId": "ab40b080-747a-4520-bbaf-4070fa14c87f"
+    "localVerification": ".runtime/ios-distribution/1.0.0-14/verification.json"
   },
   "buildDeliveryHistory": [
     {
@@ -80,6 +82,42 @@
       "status": "uploaded_accepted_for_processing",
       "uploadedAt": "2026-11-20T05:41:28.342000+00:00",
       "deliveryId": "9a8f512b-2e02-4091-9303-79e6d9366527",
+      "processingCompleted": null
+    },
+    {
+      "version": "1.0.0",
+      "buildNumber": "6",
+      "bundleIdentifier": "app.findudu.ios",
+      "uploadedAt": "2026-11-20T07:08:31.523000+00:00",
+      "deliveryId": "fa78cff6-8efd-435d-96d7-44addea4873f",
+      "status": "uploaded_accepted_for_processing",
+      "processingCompleted": null
+    },
+    {
+      "version": "1.0.0",
+      "buildNumber": "13",
+      "bundleIdentifier": "app.findudu.ios",
+      "uploadedAt": "2026-11-20T12:21:02.265000+00:00",
+      "deliveryId": "ef0c92bc-ef83-4e3c-8655-64b46558fd8b",
+      "status": "uploaded_accepted_for_processing",
+      "processingCompleted": null
+    },
+    {
+      "version": "1.0.0",
+      "buildNumber": "14",
+      "bundleIdentifier": "app.findudu.ios",
+      "uploadedAt": "2026-11-20T13:10:34.956000+00:00",
+      "deliveryId": "d3d31141-bffa-44be-abb3-0a97d759263c",
+      "status": "uploaded_accepted_for_processing",
+      "processingCompleted": null
+    },
+    {
+      "version": "1.0.0",
+      "buildNumber": "19",
+      "bundleIdentifier": "app.findudu.ios",
+      "uploadedAt": "2026-12-11T06:58:25+00:00",
+      "deliveryId": "d3dbc1f5-e003-4458-937d-0fef95645b34",
+      "status": "uploaded_accepted_for_processing",
       "processingCompleted": null
     }
   ]

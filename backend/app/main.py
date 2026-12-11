@@ -1,3 +1,5 @@
+from functools import cache
+from contextlib import asynccontextmanager
 import logging
 import time
 from uuid import UUID, uuid4
@@ -15,6 +17,10 @@ from app.db.session import SessionLocal
 from app.modules.auth.router import router as auth_router
 from app.modules.product.router import router as product_router
 from app.admin.router import router as admin_router
+from app.admin.app_updates import router as updates_router
+from app.admin.announcements import router as announcements_router
+from app.modules.product.sync import router as sync_router
+from app.core.realtime import hub
 
 logger = logging.getLogger("findudu.api")
 logger.setLevel(logging.INFO)
@@ -27,7 +33,16 @@ if not any(handler.get_name() == "findudu-api" for handler in logger.handlers):
 # HTTP transport URLs may contain device tokens; keep their routine diagnostics off.
 logging.getLogger("httpx").setLevel(logging.WARNING)
 logging.getLogger("httpcore").setLevel(logging.WARNING)
+
+
+@asynccontextmanager
+async def lifespan(app):
+    yield
+    await hub.stop()
+
+
 app = FastAPI(
+    lifespan=lifespan,
     title="Niti",
     version="0.1.0",
     docs_url="/docs",
@@ -38,7 +53,10 @@ app = FastAPI(
 )
 app.include_router(auth_router, prefix="/v1")
 app.include_router(product_router, prefix="/v1")
+app.include_router(sync_router, prefix="/v1")
 app.include_router(admin_router)
+app.include_router(updates_router)
+app.include_router(announcements_router)
 app.add_middleware(RequestBodyLimit)
 
 
@@ -147,6 +165,12 @@ async def live():
     return {"status": "ok"}
 
 
+@cache
+def expected_revision() -> str | None:
+    # The migration files belong to the running image. Read their head once.
+    return ScriptDirectory(str(Path(__file__).resolve().parents[1] / "migrations")).get_current_head()
+
+
 @app.get(
     "/health/ready",
     tags=["Operations"],
@@ -167,14 +191,10 @@ async def live():
 async def ready():
     try:
         async with SessionLocal() as db:
-            await db.execute(text("SELECT 1"))
-            revision = (await db.execute(text("SELECT version_num FROM alembic_version"))).scalar_one()
-            expected = ScriptDirectory(
-                str(Path(__file__).resolve().parents[1] / "migrations")
-            ).get_current_head()
-            if revision != expected:
+            result = await db.execute(text("SELECT version_num, PostGIS_Version() FROM alembic_version"))
+            revision, postgis = result.one()
+            if revision != expected_revision() or not postgis:
                 return JSONResponse({"status": "not_ready"}, status_code=503)
-            await db.execute(text("SELECT PostGIS_Version()"))
         return {"status": "ready", "migration": revision}
     except Exception:
         return JSONResponse({"status": "not_ready"}, status_code=503)

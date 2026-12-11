@@ -1,5 +1,14 @@
 # Niti iOS
 
+## Запуск на root phone из Xcode
+
+1. Подключите и разблокируйте iPhone. На этом Mac уже настроены подпись и адрес сервера для устройства.
+2. Откройте файл `ios/Niti.xcodeproj` из папки проекта. В верхней панели Xcode рядом с ▶ выберите схему **Niti**.
+3. Нажмите на название устройства справа от схемы и выберите **root phone** в списке физических iPhone. В верхней панели должно появиться **Niti › root phone**.
+4. Нажмите **⌘R** или ▶ (**Product → Run**). После сборки Niti откроется на телефоне. Следующие изменения устанавливаются так же.
+
+Если устройство пропало из списка, подключите iPhone кабелем, разблокируйте его и подтвердите доверие к Mac, если iOS спросит. [Запуск на устройстве в Xcode](https://developer.apple.com/documentation/xcode/running-your-app-on-simulated-or-physical-devices)
+
 Открыть `Niti.xcodeproj`, схема `Niti`. Deployment target — iOS 17, Swift language mode — 6. Проект воспроизводится командой `python3 ios/generate_project.py` из корня репозитория; внешнего генератора нет. Генерация не перезаписывает `Configuration/Local.xcconfig`.
 
 Для Simulator использовать ad-hoc подпись: `CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=-`. Apple Team не требуется. Не отключать подпись полностью: unsigned Simulator-приложение может не иметь доступа к Keychain.
@@ -8,7 +17,27 @@ Debug в Simulator обращается к `http://127.0.0.1:8000`. Для фи�
 
 Образец переопределений — `Niti/Configuration/Local.xcconfig.example`. Настройки `API_BASE_URL`, `PUBLIC_WEB_URL`, Bundle ID и Team не содержат ключей Resend/APNs: ключи остаются на backend.
 
-`NITI_ENTITLEMENTS` выбирает подписываемый файл прав. По умолчанию `Local.entitlements` пустой. Для Universal Links задайте настоящий `NITI_ASSOCIATED_DOMAIN` и выберите `Links.entitlements`; backend AASA должен использовать фактический application identifier из профиля подписи. Для push + links используйте `Connected.entitlements`, включите capability в Apple Developer и `APNS_ENABLED=YES`. `APNS_ENVIRONMENT` для entitlement — `development` или `production`; клиент передает backend соответствующее `sandbox`/`production`. Внешняя доставка APNs требует реальных настроек и проверки на устройстве.
+## Уведомления на root phone
+
+Сборка Debug для физического iPhone подписывается с правом `aps-environment=development`. В симуляторе используются пустые `Local.entitlements`. Для сборки с настроенными Universal Links можно выбрать `Connected.entitlements` и указать действующий `NITI_ASSOCIATED_DOMAIN`.
+
+В открытой Niti новые события появляются в виде короткого баннера. Системные уведомления при свернутом или закрытом приложении отправляются через APNs после подключения ключа.
+
+1. В Apple Developer откройте **Certificates, Identifiers & Profiles → Keys → +**. Выберите **Apple Push Notifications service (APNs)**. Для установленной через Xcode сборки выберите окружение **Sandbox** и ключ для темы **app.findudu.ios**. Скачайте `.p8` и сохраните Key ID. [Ключи Apple Developer](https://developer.apple.com/account/resources/authkeys/list) · [Область действия ключей APNs](https://developer.apple.com/documentation/usernotifications/establishing-a-token-based-connection-to-apns)
+2. В Render откройте сервис **findudu-preview → Environment → Secret Files** и добавьте файл `AuthKey.p8` с содержимым ключа. В переменных сервиса задайте значения из таблицы и примените изменения через **Save and deploy**. Если сервис синхронизируется с Blueprint, задайте те же `APNS_ENABLED` и `APNS_ENVIRONMENT` в `render.yaml`. [Secret Files в Render](https://render.com/docs/configure-environment-variables#secret-files)
+
+| Переменная | Значение для root phone |
+| --- | --- |
+| `APNS_ENABLED` | `true` |
+| `APNS_KEY_ID` | Key ID из Apple Developer |
+| `APNS_TEAM_ID` | `A48N5PU8DJ` |
+| `APNS_ENVIRONMENT` | `sandbox` |
+| `APNS_TOPIC` | `app.findudu.ios` |
+| `APNS_PRIVATE_KEY_PATH` | `/etc/secrets/AuthKey.p8` |
+
+3. На root phone откройте **Профиль → Настройки → Уведомления → Разрешить уведомления**. Сверните приложение и попросите второго тестировщика отправить сообщение в ваш открытый чат. Нажатие на полученный баннер открывает переписку.
+4. Для TestFlight используется окружение **Production**. Текущая конфигурация backend обслуживает одно окружение APNs. Для одновременной доставки в Debug и TestFlight понадобятся ключи и маршрутизация для обоих окружений.
+
 
 Тест `LiveFlowTests` использует настоящий API и Mailpit по loopback; при недоступном API он отмечается skipped. Это отдельный результат от unit-тестов. Код не фиксирован и не выводится тестом; поле ввода OTP защищенное. Debug launch argument `-ui-testing-reset-session` очищает только локальную сессию перед UI-тестом, не подменяет вход и не удаляет серверные данные. В Release этот обработчик отсутствует.
 
@@ -17,17 +46,17 @@ Debug в Simulator обращается к `http://127.0.0.1:8000`. Для фи�
 Для выпуска используется Release и устройство `generic/platform=iOS`. В архив включается `PrivacyInfo.xcprivacy`. `ITSAppUsesNonExemptEncryption=false` отражает текущий клиент: системные URLSession/TLS, Security/Keychain, без сторонней криптографии. После изменения сетевого или криптографического кода эту декларацию нужно пересмотреть.
 
 ```sh
-cp ios/Niti/Configuration/Distribution.xcconfig.example ios/Niti/Configuration/Distribution.local.xcconfig
-# Заполнить действительные API_BASE_URL и PUBLIC_WEB_URL, подтвердить Bundle ID и номер сборки.
+build_dir=.runtime/ios-distribution/1.0.0-13
+archive="$build_dir/Niti.xcarchive"
+mkdir -p "$build_dir"
 python3 scripts/ios-release.py check --online
-python3 scripts/ios-release.py archive --allow-provisioning-updates
-python3 scripts/ios-release.py validate
-python3 scripts/ios-release.py export
-# Только когда приложение и сервер готовы к передаче тестировщикам:
-python3 scripts/ios-release.py upload --output .runtime/ios-distribution/upload --allow-provisioning-updates
+python3 scripts/ios-release.py archive --archive "$archive" --allow-provisioning-updates
+python3 scripts/ios-release.py validate --archive "$archive"
+python3 scripts/ios-release.py export --archive "$archive" --output "$build_dir/export" --allow-provisioning-updates
+python3 scripts/ios-release.py upload --archive "$archive" --output "$build_dir/upload" --allow-provisioning-updates
 ```
 
-`Distribution.local.xcconfig` исключен из Git и передается через `-xcconfig`, поэтому имеет приоритет над настройками проекта. `NITI_MARKETING_VERSION` задает публичную версию, `NITI_BUILD_NUMBER` — новый положительный номер сборки. Генератор проекта не перезаписывает локальные конфигурации. Сценарий экспорта не меняет номер автоматически (`manageAppVersionAndBuildNumber=false`).
+Xcode и CLI берут команду подписи, адрес сервера и номер сборки из [Release.xcconfig](Niti/Configuration/Release.xcconfig). Перед следующей загрузкой увеличьте `NITI_BUILD_NUMBER`. Генератор сохраняет этот файл. Для локального переопределения отдельных настроек используйте необязательный `Distribution.local.xcconfig`. В Xcode выберите схему **Niti**, **Any iOS Device (arm64)** и **Product → Archive**. В Organizer выберите новый архив → **Distribute App → App Store Connect → Upload**.
 
 `API_REQUEST_TIMEOUT` по умолчанию 25 секунд; в примере distribution задано 90 секунд для пробуждения тестового сервера. Клиент ограничивает значение диапазоном 25–120 секунд. Preflight GET ожидает до 90 секунд. POST-запросы из-за этого автоматически не повторяются.
 

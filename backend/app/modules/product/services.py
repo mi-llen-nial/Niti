@@ -19,7 +19,7 @@ from app.core.config import settings
 from app.core.errors import AppError
 from app.core.security import decrypt
 from app.db.base import utcnow
-from app.modules.auth.models import User, District
+from app.modules.auth.models import User
 from .models import (
     Badge,
     Block,
@@ -32,7 +32,6 @@ from .models import (
     Follow,
     Hint,
     Ledger,
-    Message,
     MonthlyTitle,
     Notification,
     ProductIdempotency,
@@ -86,15 +85,15 @@ async def blocked(db, a, b):
     )
 
 
+def blocked_user_ids(user_id):
+    # Both directions hide content. Keep the filter in SQL when used by list queries.
+    return select(Block.blocked_id).where(Block.blocker_id == user_id).union_all(
+        select(Block.blocker_id).where(Block.blocked_id == user_id)
+    )
+
+
 async def blocked_ids(db, user_id):
-    rows = (
-        await db.execute(
-            select(Block.blocker_id, Block.blocked_id).where(
-                or_(Block.blocker_id == user_id, Block.blocked_id == user_id)
-            )
-        )
-    ).all()
-    return [b if a == user_id else a for a, b in rows]
+    return list(await db.scalars(blocked_user_ids(user_id)))
 
 
 def pair_key(a, b):
@@ -211,42 +210,42 @@ async def get_case(db, case_id, user, write=False, owner=False):
     return case
 
 
-async def active_awards(db, user_id, reason=None):
-    stmt = select(Ledger.award_id, func.sum(Ledger.amount).label("total")).where(Ledger.user_id == user_id)
-    if reason:
-        stmt = stmt.where(Ledger.reason == reason)
-    return (await db.execute(stmt.group_by(Ledger.award_id).having(func.sum(Ledger.amount) > 0))).all()
+def active_award_totals(user_ids, reason):
+    total = func.sum(Ledger.amount)
+    return (
+        select(Ledger.user_id, Ledger.award_id, total.label("total"))
+        .where(Ledger.user_id.in_(user_ids), Ledger.reason == reason)
+        .group_by(Ledger.user_id, Ledger.award_id)
+        .having(total > 0)
+    )
+
+
+async def confirmed_solves(db, user_id):
+    return await db.scalar(select(func.count()).select_from(active_award_totals([user_id], "solve").subquery()))
+
+
+def rank_index(solves, helpful):
+    rank = int(bool(solves or helpful))
+    for i, (_, _, threshold) in enumerate(RANKS[2:], 2):
+        if solves >= threshold:
+            rank = i
+    return rank
 
 
 async def profile_stats(db, user):
-    solves = len(await active_awards(db, user.id, "solve"))
-    helpful = (
-        await db.scalar(
-            select(func.count())
-            .select_from(Hint)
-            .where(Hint.helper_id == user.id, Hint.review_status == "helpful")
-        )
-        or 0
-    )
-    sent = await db.scalar(select(func.count()).select_from(Hint).where(Hint.helper_id == user.id)) or 0
-    reviewed = (
-        await db.scalar(
-            select(func.count())
-            .select_from(Hint)
-            .where(Hint.helper_id == user.id, Hint.review_status != "unreviewed")
-        )
-        or 0
-    )
+    solves = await confirmed_solves(db, user.id)
+    sent, helpful, reviewed = (await db.execute(
+        select(
+            func.count(),
+            func.count().filter(Hint.review_status == "helpful"),
+            func.count().filter(Hint.review_status != "unreviewed"),
+        ).where(Hint.helper_id == user.id)
+    )).one()
     points = (
         await db.scalar(select(func.coalesce(func.sum(Ledger.amount), 0)).where(Ledger.user_id == user.id))
         or 0
     )
-    rank = 0
-    if helpful or solves:
-        rank = 1
-    for i, (_, _, threshold) in enumerate(RANKS[2:], 2):
-        if solves >= threshold:
-            rank = i
+    rank = rank_index(solves, helpful)
     next_rank = RANKS[rank + 1] if rank < 5 else None
     remaining = max(0, (next_rank[2] - solves)) if next_rank else 0
     progress = 1 if not next_rank else min(1, solves / next_rank[2])
@@ -287,12 +286,28 @@ async def profile_stats(db, user):
     }
 
 
+async def user_briefs(db, user_ids):
+    """Public author headers need rank, but not the member's full progression history."""
+    ids = set(user_ids)
+    if not ids:
+        return {}
+    awards = active_award_totals(ids, "solve").subquery()
+    solves = select(awards.c.user_id, func.count().label("count")).group_by(awards.c.user_id).subquery()
+    helpful = select(Hint.id).where(Hint.helper_id == User.id, Hint.review_status == "helpful").exists()
+    result = await db.execute(
+        select(User.id, User.username, User.avatar_version, func.coalesce(solves.c.count, 0), helpful)
+        .outerjoin(solves, solves.c.user_id == User.id)
+        .where(User.id.in_(ids), User.status.not_in(("banned", "deleting", "deleted")))
+    )
+    return {
+        uid: {"id": uid, "username": name or "Участник", "avatar_version": avatar,
+              "rank": RANKS[rank_index(solved, has_helpful_hint)][1]}
+        for uid, name, avatar, solved, has_helpful_hint in result
+    }
+
+
 async def user_brief(db, user_id):
-    u = await db.get(User, user_id)
-    if not u or u.status in ("banned", "deleting", "deleted"):
-        return None
-    p = await profile_stats(db, u)
-    return {"id": u.id, "username": u.username or "Участник", "rank": p["current_rank"]}
+    return (await user_briefs(db, [user_id])).get(user_id)
 
 
 def thanks_visibility(user_id, excluded, public_only=False):
@@ -328,73 +343,6 @@ async def get_accessible_thanks(db, thanks_id, user):
     return row
 
 
-async def case_dto(db, case, user=None, distance=None):
-    exclude = await blocked_ids(db, user.id) if user else []
-    comment_count = (
-        await db.scalar(
-            select(func.count())
-            .select_from(Comment)
-            .where(
-                Comment.case_id == case.id,
-                Comment.moderation_status == "published",
-                Comment.deleted_at.is_(None),
-                ~Comment.author_id.in_(exclude),
-            )
-        )
-        or 0
-    )
-    hint_count = (
-        await db.scalar(
-            select(func.count())
-            .select_from(Hint)
-            .where(Hint.case_id == case.id, Hint.removed_at.is_(None), ~Hint.helper_id.in_(exclude))
-        )
-        or 0
-    )
-    district = await db.get(District, case.district_id)
-    author = None if case.is_anonymous else await user_brief(db, case.owner_user_id)
-    return {
-        **{
-            k: getattr(case, k)
-            for k in [
-                "id",
-                "public_number",
-                "photo_count",
-                "category",
-                "lost_direction",
-                "lost_kind",
-                "city_id",
-                "district_id",
-                "story",
-                "signs",
-                "place_label",
-                "occurred_label",
-                "latitude",
-                "longitude",
-                "question",
-                "question_version",
-                "is_anonymous",
-                "lifecycle",
-                "moderation_status",
-                "is_complex",
-                "version",
-                "created_at",
-                "published_at",
-            ]
-        },
-        "author": author,
-        "author_display_name": "Аноним"
-        if case.is_anonymous
-        else (author or {}).get("username", "Удаленный аккаунт"),
-        "is_mine": bool(user and user.id == case.owner_user_id),
-        "district_name": district.name if district else "",
-        "comment_count": comment_count,
-        "hint_count": hint_count,
-        "is_followed": bool(user and await db.get(Follow, (user.id, case.id))),
-        "distance_m": round(distance / 100) * 100 if distance is not None else None,
-    }
-
-
 async def notify(db, user_id, kind, title, event, case_id=None, entity_id=None):
     result = await db.execute(
         insert(Notification)
@@ -423,6 +371,23 @@ async def notify_followers(db, case, kind, title, event, actor_id=None):
     for uid in recipients:
         if uid not in (actor_id, case.owner_user_id) and not await blocked(db, uid, case.owner_user_id):
             await notify(db, uid, kind, title, event, case.id, case.id)
+
+
+async def notify_published_comment(db, case, comment):
+    if comment.moderation_status != "published" or comment.deleted_at or case.moderation_status != "published":
+        return
+    parent = await db.get(Comment, comment.reply_to_id) if comment.reply_to_id else None
+    recipient = parent.author_id if parent and parent.moderation_status == "published" and not parent.deleted_at else None
+    if comment.author_id != case.owner_user_id:
+        await notify(db, case.owner_user_id, "comment",
+                     "Ответ на ваш комментарий" if recipient == case.owner_user_id else "Новый комментарий",
+                     f"comment:{comment.id}", case.id, comment.id)
+    if recipient and recipient not in (case.owner_user_id, comment.author_id):
+        await notify(db, recipient, "comment", "Ответ на ваш комментарий",
+                     f"comment-reply:{comment.id}", case.id, comment.id)
+    day = comment.created_at.date().isoformat()
+    await notify_followers(db, case, "comment_followed", "Обсуждение дела обновилось",
+                           f"follow-comment:{case.id}:{day}", comment.author_id)
 
 
 def cursor_encode(data):
@@ -562,7 +527,8 @@ async def update_badges(db, user_id):
             select(Hint.id).where(Hint.helper_id == user_id, Hint.review_status == "helpful").limit(1)
         )
     )
-    positive = {a for a, total in await active_awards(db, user_id, "solve")}
+    awards = active_award_totals([user_id], "solve").subquery()
+    positive = set(await db.scalars(select(awards.c.award_id)))
     solves = (
         await db.scalars(
             select(Ledger).where(
@@ -610,6 +576,8 @@ async def update_badges(db, user_id):
 
 
 async def notify_district(db, case):
+    if case.district_id == case.city_id:
+        return
     if case.moderation_status != "published" or case.lifecycle != "open" or case.archived_at:
         return
     opted_in = User.settings["notification_preferences"]["district_cases"].as_boolean()
@@ -796,90 +764,6 @@ async def invalidate_pending_claims(db, case, reason):
         )
 
 
-async def hint_dto(db, hint, user):
-    case = await db.get(Case, hint.case_id)
-    status = (
-        "removed"
-        if hint.removed_at
-        else {"helpful": "helpful", "not_helpful": "rejected", "confirmed_abuse": "rejected"}.get(
-            hint.review_status, hint.delivery_state
-        )
-    )
-    decisive = await db.scalar(
-        select(Resolution.id).where(
-            Resolution.case_id == hint.case_id, Resolution.decisive_hint_id == hint.id
-        )
-    )
-    events = [f"hint:{hint.id}"]
-    if decisive:
-        events.extend([f"solve:{hint.case_id}", f"contact:{hint.case_id}"])
-    award_ids = select(Ledger.award_id).where(
-        Ledger.entry_kind == "award", Ledger.user_id == hint.helper_id, Ledger.source_event_id.in_(events)
-    )
-    amount = (
-        await db.scalar(
-            select(func.coalesce(func.sum(Ledger.amount), 0)).where(Ledger.award_id.in_(award_ids))
-        )
-        or 0
-    )
-    return {
-        **{
-            k: getattr(hint, k)
-            for k in ["id", "case_id", "source", "review_status", "delivery_state", "version", "created_at"]
-        },
-        "case_number": case.public_number,
-        "body": decrypt(hint.body) if hint.body and not hint.removed_at else "",
-        "status": status,
-        "helper": await user_brief(db, hint.helper_id),
-        "is_mine": hint.helper_id == user.id,
-        "awarded_points": amount,
-    }
-
-
-async def message_dto(db, msg, user):
-    sender = await db.get(User, msg.sender_id)
-    erased = not sender or sender.status in ("deleting", "deleted") or msg.deleted_at is not None
-    return {
-        **{k: getattr(msg, k) for k in ["id", "chat_id", "client_message_id", "seq", "created_at"]},
-        "sender_id": None if erased else msg.sender_id,
-        "body": decrypt(msg.body) if msg.body and not erased else "Сообщение удалено",
-        "is_mine": not erased and msg.sender_id == user.id,
-    }
-
-
-async def chat_dto(db, chat, user):
-    case = await db.get(Case, chat.case_id)
-    last = await db.scalar(
-        select(Message).where(Message.chat_id == chat.id).order_by(Message.seq.desc()).limit(1)
-    )
-    read = chat.owner_read_seq if user.id == chat.owner_id else chat.claimant_read_seq
-    count = (
-        await db.scalar(
-            select(func.count())
-            .select_from(Message)
-            .where(
-                Message.chat_id == chat.id,
-                Message.seq > read,
-                Message.sender_id != user.id,
-                Message.deleted_at.is_(None),
-            )
-        )
-        or 0
-    )
-    return {
-        "id": chat.id,
-        "case_id": case.id,
-        "case_number": case.public_number,
-        "title": f"Дело #{case.public_number}",
-        "status": chat.status,
-        "counterparty": await user_brief(db, chat.claimant_id if user.id == chat.owner_id else chat.owner_id),
-        "last_message": await message_dto(db, last, user) if last else None,
-        "unread_count": count,
-        "last_read_seq": read,
-        "version": chat.version,
-    }
-
-
 def resolution_dto(row):
     return {
         k: getattr(row, k)
@@ -899,8 +783,8 @@ def resolution_dto(row):
     }
 
 
-async def get_hint(db, id, user):
-    hint = await db.get(Hint, id)
+async def get_hint(db, id, user, *, for_update=False):
+    hint = await db.get(Hint, id, with_for_update=for_update, populate_existing=for_update)
     case = await db.get(Case, hint.case_id) if hint else None
     if not hint or not case or user.id not in (hint.helper_id, case.owner_user_id):
         raise AppError(404, "hint_not_found", "Подсказка недоступна.")
@@ -908,6 +792,16 @@ async def get_hint(db, id, user):
     if other and other.status in ("banned", "deleting", "deleted"):
         raise AppError(404, "hint_not_found", "Подсказка недоступна.")
     return hint, case
+
+
+async def expire_claim(db, claim):
+    """Called under the domain lock for a current, expired pending claim."""
+    claim.status = "expired"
+    claim.version += 1
+    await notify(
+        db, claim.claimant_id, "claim_expired", "Срок отклика истек",
+        f"expire:{claim.id}", claim.case_id, claim.id,
+    )
 
 
 async def get_claim(db, id, user):
@@ -920,17 +814,10 @@ async def get_claim(db, id, user):
     if not other or other.status in ("banned", "deleting", "deleted"):
         raise AppError(404, "claim_not_found", "Отклик недоступен.")
     if claim.status == "pending" and claim.expires_at <= utcnow():
-        claim.status = "expired"
-        claim.version += 1
-        await notify(
-            db,
-            claim.claimant_id,
-            "claim_expired",
-            "Срок отклика истек",
-            f"expire:{claim.id}",
-            case.id,
-            claim.id,
-        )
+        await lock_domain(db)
+        await db.refresh(claim)
+        if claim.status == "pending" and claim.expires_at <= utcnow():
+            await expire_claim(db, claim)
     return claim, case
 
 

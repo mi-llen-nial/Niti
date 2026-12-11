@@ -1,19 +1,21 @@
+from .listing_previews import listing_previews
+from .chat_views import chat_summaries, chat_dto, message_dto, message_content
 from .dto import BlockDTO, ChatDTO, CountDTO, MessageDTO, NotificationDTO, OK, Page
 from uuid import UUID
+from pydantic import AwareDatetime
 from fastapi import APIRouter, Depends, Query, Request
-from sqlalchemy import select, func, or_, and_, update, union
+from sqlalchemy import String, cast, select, func, or_, and_, update, union
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.errors import AppError
-from app.core.security import encrypt, decrypt
+from app.core.security import encrypt, decrypt, safe_request_hash
 from app.db.base import utcnow
 from app.db.session import get_db
 from app.modules.auth.deps import current_user
 from app.modules.auth.models import User
 from .models import Block, Case, Chat, Claim, Comment, Hint, Message, Notification, Resolution, Thanks
-from .schemas import MessageCreate, ReadCursor, Version
+from .schemas import MessageCreate, MessageEdit, ReadCursor, Version
 from .services import (
     blocked_ids,
-    chat_dto,
     close_contact,
     context_key,
     envelope,
@@ -23,7 +25,7 @@ from .services import (
     idem,
     lock_domain,
     lock_users,
-    message_dto,
+    notify,
     page,
     private_policy,
     user_brief,
@@ -48,14 +50,14 @@ async def chats(
         cursor,
         context_key(["chats", user.id]),
     )
-    return envelope([await chat_dto(db, c, user) for c in rows], nxt, more)
+    return envelope(await chat_summaries(db, [chat.id for chat in rows], user), nxt, more)
 
 
 @router.get("/chats/{chat_id}", response_model=ChatDTO)
 async def chat_detail(
     chat_id: UUID, db: AsyncSession = Depends(get_db, scope="function"), user: User = Depends(current_user)
 ):
-    return await chat_dto(db, await get_chat(db, chat_id, user), user)
+    return await chat_dto(db, chat_id, user)
 
 
 @router.get("/chats/{chat_id}/messages", response_model=Page[MessageDTO])
@@ -63,30 +65,38 @@ async def messages(
     chat_id: UUID,
     after_seq: int | None = Query(None, ge=0),
     before_seq: int | None = Query(None, ge=1),
+    edits_after: int | None = Query(None, ge=0),
     limit: int = Query(50, ge=1, le=50),
     db: AsyncSession = Depends(get_db, scope="function"),
     user: User = Depends(current_user),
 ):
     await get_chat(db, chat_id, user)
-    if after_seq is not None and before_seq is not None:
+    if sum(value is not None for value in (after_seq, before_seq, edits_after)) > 1:
         raise AppError(422, "invalid_cursor", "Укажите одно направление истории.")
-    stmt = select(Message).where(Message.chat_id == chat_id)
-    if after_seq is not None:
+    stmt = (
+        select(Message, User.status)
+        .outerjoin(User, User.id == Message.sender_id)
+        .where(Message.chat_id == chat_id)
+    )
+    if edits_after is not None:
+        stmt = stmt.where(Message.edit_seq > edits_after).order_by(Message.edit_seq)
+    elif after_seq is not None:
         stmt = stmt.where(Message.seq > after_seq).order_by(Message.seq)
     else:
         if before_seq is not None:
             stmt = stmt.where(Message.seq < before_seq)
         stmt = stmt.order_by(Message.seq.desc())
-    rows = list((await db.scalars(stmt.limit(limit + 1))).all())
+    rows = (await db.execute(stmt.limit(limit + 1))).all()
     more = len(rows) > limit
-    rows = rows[:limit]
-    if after_seq is None:
-        rows.reverse()
-    return envelope(
-        [await message_dto(db, m, user) for m in rows],
-        str(rows[0].seq) if more and after_seq is None else str(rows[-1].seq) if more else None,
-        more,
-    )
+    items = [message_content(msg, user.id, status) for msg, status in rows[:limit]]
+    if edits_after is not None:
+        cursor = items[-1]["edit_seq"] if more else None
+    elif after_seq is not None:
+        cursor = items[-1]["seq"] if more else None
+    else:
+        items.reverse()
+        cursor = items[0]["seq"] if more else None
+    return envelope(items, str(cursor) if more else None, more)
 
 
 @router.post("/chats/{chat_id}/messages", response_model=MessageDTO)
@@ -105,7 +115,11 @@ async def send(
         )
     )
     if existing:
-        if existing.chat_id != chat.id or not existing.body or decrypt(existing.body) != data.body:
+        if existing.initial_body_hash:
+            same_body = initial_message_hash(existing.id, data.body) == existing.initial_body_hash
+        else:
+            same_body = bool(existing.body) and decrypt(existing.body) == data.body
+        if existing.chat_id != chat.id or not same_body:
             raise AppError(409, "message_id_conflict", "Идентификатор сообщения уже использован.")
         return await message_dto(db, existing, user)
     chat = await get_chat(db, chat_id, user, send=True)
@@ -122,6 +136,59 @@ async def send(
     await db.flush()
     record.result_id = row.id
     record.result_type = "message"
+    recipient_id = chat.claimant_id if chat.owner_id == user.id else chat.owner_id
+    await notify(db, recipient_id, "chat_message", "Новое сообщение", row.id, chat.case_id, chat.id)
+    return await message_dto(db, row, user)
+
+
+def initial_message_hash(message_id, body):
+    # Match retries of the original send after an edit without keeping the original text.
+    return safe_request_hash({"message": message_id, "original": body})
+
+
+@router.get("/chats/{chat_id}/messages/{message_id}", response_model=MessageDTO)
+async def chat_message(
+    chat_id: UUID,
+    message_id: UUID,
+    db: AsyncSession = Depends(get_db, scope="function"),
+    user: User = Depends(current_user),
+):
+    await get_chat(db, chat_id, user)
+    row = await db.get(Message, message_id)
+    if row is None or row.chat_id != chat_id:
+        raise AppError(404, "message_unavailable", "Сообщение недоступно.")
+    return await message_dto(db, row, user)
+
+
+@router.patch("/chats/{chat_id}/messages/{message_id}", response_model=MessageDTO)
+async def edit_message(
+    chat_id: UUID,
+    message_id: UUID,
+    data: MessageEdit,
+    request: Request,
+    db: AsyncSession = Depends(get_db, scope="function"),
+    user: User = Depends(current_user),
+):
+    record = await idem(db, user, request, data.model_dump(mode="json"))
+    chat = await get_chat(db, chat_id, user, send=True)
+    row = await db.get(Message, message_id)
+    if row is None or row.chat_id != chat.id or row.sender_id != user.id or row.deleted_at or not row.body:
+        raise AppError(404, "message_unavailable", "Сообщение недоступно.")
+    if record.result_id == row.id:
+        return await message_dto(db, row, user)
+    if data.expected_edit_seq != row.edit_seq:
+        raise AppError(409, "message_edit_conflict", "Сообщение уже изменено. Откройте последнюю версию.")
+    private_policy(data.body, data.own_contact_confirmed)
+    current_body = decrypt(row.body)
+    if current_body != data.body:
+        if not row.initial_body_hash:
+            row.initial_body_hash = initial_message_hash(row.id, current_body)
+        chat.last_edit_seq += 1
+        row.edit_seq = chat.last_edit_seq
+        row.edited_at = utcnow()
+        row.body = encrypt(data.body)
+    record.result_id = row.id
+    record.result_type = "message_edit"
     return await message_dto(db, row, user)
 
 
@@ -139,6 +206,19 @@ async def read_chat(
         chat.owner_read_seq = max(chat.owner_read_seq, seq)
     else:
         chat.claimant_read_seq = max(chat.claimant_read_seq, seq)
+    await db.execute(
+        update(Notification)
+        .where(
+            Notification.recipient_id == user.id,
+            Notification.entity_id == chat.id,
+            Notification.type == "chat_message",
+            Notification.read_at.is_(None),
+            Notification.source_event.in_(
+                select(cast(Message.id, String)).where(Message.chat_id == chat.id, Message.seq <= seq)
+            ),
+        )
+        .values(read_at=utcnow())
+    )
     return {"ok": True}
 
 
@@ -154,12 +234,13 @@ async def revoke(
     await lock_domain(db)
     chat = await get_chat(db, chat_id, user)
     if chat.status == "closed":
-        return await chat_dto(db, chat, user)
+        return await chat_dto(db, chat.id, user)
     version(chat, data.expected_version)
     claim = await db.get(Claim, chat.claim_id)
     case = await db.get(Case, chat.case_id)
     await close_contact(db, case, claim, "revoked", user.id)
-    return await chat_dto(db, chat, user)
+    await db.flush()
+    return await chat_dto(db, chat.id, user)
 
 
 async def visible_notifications(db, user):
@@ -168,7 +249,8 @@ async def visible_notifications(db, user):
     unavailable_entities = union(
         select(Hint.id).where(Hint.helper_id.in_(unavailable)),
         select(Claim.id).where(Claim.claimant_id.in_(unavailable)),
-        select(Comment.id).where(Comment.author_id.in_(unavailable)),
+        select(Comment.id).where(or_(Comment.author_id.in_(unavailable), Comment.deleted_at.is_not(None),
+                                     Comment.moderation_status != "published")),
         select(Chat.id).where(or_(Chat.owner_id.in_(unavailable), Chat.claimant_id.in_(unavailable))),
         select(Thanks.id).where(
             or_(Thanks.from_user_id.in_(unavailable), Thanks.to_user_id.in_(unavailable))
@@ -209,23 +291,74 @@ async def notifications(
         cursor,
         context_key(["notifications", user.id]),
     )
-    return envelope(
-        [
-            {
-                k: getattr(n, k)
-                for k in ("id", "type", "title", "case_id", "entity_id", "created_at", "read_at")
-            }
-            for n in rows
-        ],
-        nxt,
-        more,
-    )
+    items = await inbox_notifications(db, rows, user)
+    return envelope(items, nxt, more)
 
 
-@router.get("/notifications/unread-count", response_model=CountDTO)
-async def unread(db: AsyncSession = Depends(get_db, scope="function"), user: User = Depends(current_user)):
-    stmt = (await visible_notifications(db, user)).where(Notification.read_at.is_(None)).subquery()
-    return {"count": await db.scalar(select(func.count()).select_from(stmt)) or 0}
+def notification_dto(row):
+    from .notification_targets import message_id
+
+    return {"message_id": message_id(row), **{key: getattr(row, key) for key in
+            ("id", "type", "title", "case_id", "entity_id", "created_at", "read_at")}}
+
+
+async def inbox_notifications(db, rows, user):
+    context_types = {"hint", "new_hint", "hint_received", "hint_reviewed", "claim", "new_claim",
+                     "claim_received", "claim_accepted", "claim_invalidated", "claim_changed", "claim_expired"}
+    previews = await listing_previews(db, (n.case_id for n in rows if n.type in context_types), user)
+    return [
+        {**notification_dto(n), "listing": previews.get(n.case_id) if n.type in context_types else None}
+        for n in rows
+    ]
+
+
+@router.get("/notifications/unread-count", response_model=CountDTO, response_model_exclude_none=True)
+async def unread(
+    preview: bool = False,
+    since: AwareDatetime | None = None,
+    db: AsyncSession = Depends(get_db, scope="function"),
+    user: User = Depends(current_user),
+):
+    snapshot = utcnow()
+    unread_items = (await visible_notifications(db, user)).where(Notification.read_at.is_(None))
+    count = await db.scalar(select(func.count()).select_from(unread_items.subquery())) or 0
+    if not preview:
+        return {"count": count}
+    result = {"count": count, "snapshot_at": snapshot}
+    if since is not None and count:
+        from sqlalchemy import case as sql_case
+        from app.integrations.apns import PREFERENCE_DEFAULTS, PREFERENCE_PREFIXES
+
+        preferences = {**PREFERENCE_DEFAULTS, **(user.settings or {}).get("notification_preferences", {})}
+        disabled = [key for key, enabled in preferences.items() if not enabled]
+        candidates = unread_items.where(Notification.created_at > since)
+        if disabled:
+            category = sql_case(
+                *((Notification.type.startswith(prefix), key) for prefix, key in PREFERENCE_PREFIXES),
+                else_="follows",
+            )
+            candidates = candidates.where(category.not_in(disabled))
+        latest = await db.scalar(
+            candidates.order_by(Notification.created_at.desc(), Notification.id.desc()).limit(1)
+        )
+        if latest:
+            (item,) = await inbox_notifications(db, [latest], user)
+            result["latest"] = item
+    return result
+
+
+@router.get("/notifications/{notification_id}", response_model=NotificationDTO)
+async def notification_detail(
+    notification_id: UUID,
+    db: AsyncSession = Depends(get_db, scope="function"),
+    user: User = Depends(current_user),
+):
+    stmt = (await visible_notifications(db, user)).where(Notification.id == notification_id)
+    row = await db.scalar(stmt)
+    if not row:
+        raise AppError(404, "notification_not_found", "Уведомление недоступно.")
+    (item,) = await inbox_notifications(db, [row], user)
+    return item
 
 
 @router.put("/notifications/read-all", response_model=OK)

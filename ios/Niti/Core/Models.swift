@@ -55,6 +55,37 @@ struct Page<T: Codable & Sendable>: Codable, Sendable {
   let hasMore: Bool
 }
 
+extension Page where T: Identifiable {
+  /// Read whole pages until the caller has enough items, keeping the next page resumable.
+  static func collect(
+    isolation: isolated (any Actor)? = #isolation,
+    after startingCursor: String? = nil,
+    while shouldContinue: (Int, Self) -> Bool = { _, _ in true },
+    _ load: (String?) async throws -> Self
+  ) async throws -> Self {
+    var items: [T] = []
+    var itemIDs = Set<T.ID>()
+    var cursors = Set<String>()
+    if let startingCursor { cursors.insert(startingCursor) }
+    var cursor = startingCursor
+    repeat {
+      try Task.checkCancellation()
+      let page = try await load(cursor)
+      for item in page.items where itemIDs.insert(item.id).inserted {
+        items.append(item)
+      }
+      guard page.hasMore else { return Self(items: items, nextCursor: nil, hasMore: false) }
+      guard let next = page.nextCursor, !next.isEmpty, cursors.insert(next).inserted else {
+        throw APIError(code: "invalid_response", message: "Не удалось загрузить данные. Обновите экран")
+      }
+      guard shouldContinue(items.count, page) else {
+        return Self(items: items, nextCursor: next, hasMore: true)
+      }
+      cursor = next
+    } while true
+  }
+}
+
 struct EmptyResponse: Decodable, Sendable {}
 struct CatalogItem: Codable, Identifiable, Sendable, Hashable {
   let id: String
@@ -63,8 +94,18 @@ struct CatalogItem: Codable, Identifiable, Sendable, Hashable {
   var latitude: Double?
   var longitude: Double?
 }
+extension Array where Element == CatalogItem {
+  func districtID(in cityID: String, keeping current: String?) -> String {
+    let choices = filter { $0.cityId == cityID }
+    if let current, choices.contains(where: { $0.id == current }) { return current }
+    if choices.contains(where: { $0.id == cityID }) { return cityID }
+    return choices.count == 1 ? choices[0].id : ""
+  }
+}
+
 struct User: Codable, Identifiable, Sendable {
   let id: String
+  var avatarVersion: String?
   var username: String?
   var cityId: String?
   var districtId: String?
@@ -93,8 +134,9 @@ struct Challenge: Codable, Sendable {
   let resendAvailableAt: String
   let deliveryState: String
 }
-struct Author: Codable, Identifiable, Sendable {
+struct Author: Codable, Identifiable, Sendable, Hashable {
   let id: String
+  var avatarVersion: String?
   let username: String
   var rank: String?
 }
@@ -122,7 +164,9 @@ struct CaseItem: Codable, Identifiable, Sendable, Hashable {
   var isFollowed: Bool?
   var question: String?
   var questionVersion: Int?
+  static let photoLimit = 5
   var photoCount: Int?
+  var visiblePhotoCount: Int { min(Self.photoLimit, max(0, photoCount ?? 0)) }
   var lostDirection: String?
   var lostKind: String?
   var latitude: Double?
@@ -130,13 +174,11 @@ struct CaseItem: Codable, Identifiable, Sendable, Hashable {
   var distanceM: Double?
   var verificationKind: String?
   var isComplex: Bool?
-  static func == (lhs: Self, rhs: Self) -> Bool { lhs.id == rhs.id && lhs.version == rhs.version }
-  func hash(into hasher: inout Hasher) {
-    hasher.combine(id)
-    hasher.combine(version)
+  var bookmarkActionTitle: String {
+    isFollowed == true ? "Убрать из сохраненных" : "Сохранить объявление"
   }
   var canInteract: Bool { lifecycle == "open" && moderationStatus == "published" }
-  var title: String { "Дело #\(publicNumber)" }
+  var title: String { "Объявление №\(publicNumber)" }
   var statusText: String {
     if moderationStatus == "pending_review" { return "На проверке" }
     if moderationStatus == "rejected" { return "Нужно исправить" }
@@ -144,13 +186,55 @@ struct CaseItem: Codable, Identifiable, Sendable, Hashable {
     if verificationKind == "author_reported" { return "Завершено автором" }
     switch lifecycle {
     case "open": return "Открыто"
-    case "solved": return "Раскрыто"
+    case "solved": return "Завершено"
     case "closed": return "Закрыто"
     default: return "Недоступно"
     }
   }
 }
+struct ThanksRecipient: Decodable, Identifiable, Sendable {
+  let id: String
+  let name: String
+  let isReturnClaim: Bool
+}
+
+struct CommentBody: Sendable {
+  static let limit = 1000
+  let value: String
+
+  init?(_ draft: String, photoCount: Int = 0) {
+    let trimmed = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard (0...CaseItem.photoLimit).contains(photoCount), !trimmed.isEmpty || photoCount > 0,
+          trimmed.unicodeScalars.count <= Self.limit else { return nil }
+    value = trimmed
+  }
+}
+
+struct CommentQuote: Codable, Sendable {
+  let id: String
+  let authorDisplayName: String
+  let body: String
+}
+
+enum CommentReaction: String, Codable, Sendable {
+  case like
+  // Decode reactions saved by older builds without breaking an existing discussion.
+  case dislike
+}
+
 struct CommentItem: Codable, Identifiable, Sendable {
+  var likeCount: Int?
+  var dislikeCount: Int?
+  var replyCount: Int?
+  var canReact: Bool?
+  var viewerReaction: CommentReaction?
+  var viewerSaved: Bool?
+  var isCaseAuthor: Bool?
+  var photoCount: Int?
+  var visiblePhotoCount: Int { min(CaseItem.photoLimit, max(0, photoCount ?? 0)) }
+  var replyTo: CommentQuote?
+  var isReply: Bool?
+  var canReply: Bool?
   let id: String
   let body: String
   let createdAt: String
@@ -161,7 +245,30 @@ struct CommentItem: Codable, Identifiable, Sendable {
   var helpfulAt: String?
   var version: Int?
 }
+struct ListingPreview: Codable, Identifiable, Sendable {
+  let id: String
+  let publicNumber: Int
+  let category: String
+  let lostDirection: String?
+  let lostKind: String?
+  let story: String
+  let placeLabel: String
+  let authorDisplayName: String
+
+  var kind: String {
+    if category == "lost" { return lostDirection == "found" ? "Находка" : "Пропажа" }
+    return CaseCategory(rawValue: category)?.title ?? "Объявление"
+  }
+  var symbol: String {
+    if category == "lost" { return lostKind == "pet" ? "pawprint" : "bag" }
+    return CaseCategory(rawValue: category)?.symbol ?? "doc.text"
+  }
+}
+
 struct HintItem: Codable, Identifiable, Sendable {
+  var listingUnavailable: Bool?
+  var listing: ListingPreview?
+  var caseNumber: Int?
   let id: String
   let caseId: String
   let body: String
@@ -176,9 +283,9 @@ struct HintItem: Codable, Identifiable, Sendable {
   var awardedPoints: Int?
   var isMine: Bool?
   var displayStatus: String {
-    switch reviewStatus ?? status ?? deliveryState ?? "sent" {
+    switch status ?? (reviewStatus == "unreviewed" ? deliveryState : reviewStatus) ?? "sent" {
     case "helpful": "Полезная"
-    case "not_helpful", "rejected": "Не помогла"
+    case "not_helpful", "confirmed_abuse", "rejected": "Не помогла"
     case "viewed": "Просмотрена"
     case "removed": "Удалена"
     default: "Отправлена"
@@ -186,6 +293,9 @@ struct HintItem: Codable, Identifiable, Sendable {
   }
 }
 struct ClaimItem: Codable, Identifiable, Sendable {
+  var listingUnavailable: Bool?
+  var listing: ListingPreview?
+  var caseNumber: Int?
   let id: String
   let caseId: String
   let status: String
@@ -201,7 +311,22 @@ struct ClaimItem: Codable, Identifiable, Sendable {
   var createdAt: String?
   var invalidationReason: String?
 }
+struct ChatContext: Codable, Identifiable, Sendable {
+  let id: String
+  let claimId: String
+  let caseId: String
+  let caseNumber: Int
+  let openedAt: String
+  let status: String
+  let listing: ListingPreview?
+  let lastReadSeq: Int
+  let counterpartyReadSeq: Int
+  let lastEditSeq: Int
+}
+
 struct ChatItem: Codable, Identifiable, Sendable {
+  var contexts: [ChatContext]?
+  var composeChatId: String?
   let id: String
   let caseId: String
   var caseNumber: Int?
@@ -210,23 +335,40 @@ struct ChatItem: Codable, Identifiable, Sendable {
   var status: String
   var unreadCount: Int?
   var lastMessage: MessageItem?
+  var lastReadSeq: Int?
+  var counterpartyReadSeq: Int?
+  var lastEditSeq: Int?
   var counterparty: Author?
   var claimId: String?
   var updatedAt: String?
   var version: Int
-  var displayTitle: String { title ?? "Дело #\(caseNumber ?? publicNumber ?? 0)" }
+  var displayTitle: String {
+    if let title, !title.isEmpty {
+      let prefix = "Дело #"
+      if title.hasPrefix(prefix), let number = Int(title.dropFirst(prefix.count)) {
+        return "Объявление №\(number)"
+      }
+      return title
+    }
+    if let number = caseNumber ?? publicNumber { return "Объявление №\(number)" }
+    return "Объявление"
+  }
 }
 struct MessageItem: Codable, Identifiable, Sendable {
   let id: String
   let chatId: String
   let senderId: String?
   let clientMessageId: String
+  var editSeq: Int?
+  var editedAt: String?
   let seq: Int
   let body: String?
   let createdAt: String
   var isMine: Bool?
 }
 struct NotificationItem: Codable, Identifiable, Sendable {
+  var messageId: String?
+  var listing: ListingPreview?
   let id: String
   let type: String
   var title: String?
@@ -243,10 +385,11 @@ struct NotificationItem: Codable, Identifiable, Sendable {
     case "hint_reviewed": "Подсказка оценена"
     case "claim_received", "new_claim": "Новый отклик"
     case "chat_opened": "Чат открыт"
+    case "chat_message": "Новое сообщение"
     case "points_awarded", "reward": "Начислены баллы"
-    case "case_resolved": "Дело завершено"
+    case "case_resolved": "Объявление завершено"
     case "thanks_requested": "Новая благодарность"
-    default: "Обновление по делу"
+    default: "Обновление объявления"
     }
   }
 }
@@ -295,11 +438,12 @@ enum CaseCategory: String, CaseIterable, Identifiable {
 }
 
 enum DateText {
+  private static let fractionalSeconds = Date.ISO8601FormatStyle(includingFractionalSeconds: true)
+  private static let wholeSeconds = Date.ISO8601FormatStyle()
+
   static func date(_ value: String?) -> Date? {
     guard let value else { return nil }
-    let format = ISO8601DateFormatter()
-    format.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-    return format.date(from: value) ?? ISO8601DateFormatter().date(from: value)
+    return (try? fractionalSeconds.parse(value)) ?? (try? wholeSeconds.parse(value))
   }
   static func relative(_ value: String?) -> String {
     guard let date = date(value) else { return "" }

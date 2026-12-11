@@ -177,29 +177,27 @@ async def cleanup_auth():
         await db.execute(delete(AuthIdempotency).where(AuthIdempotency.expires_at <= now))
         await db.execute(delete(RateLimitBucket).where(RateLimitBucket.expires_at <= now))
         await db.execute(delete(ReauthProof).where(ReauthProof.expires_at <= now))
-        expired = list(
-            (
-                await db.scalars(
-                    select(AuthChallenge.id).where(
-                        AuthChallenge.expires_at <= now, AuthChallenge.status == "pending"
-                    )
-                )
-            ).all()
+        # The UPDATE rechecks the pending state after waiting on any concurrent
+        # verification. Only jobs for challenges actually expired here are cancelled.
+        expired = (
+            update(AuthChallenge)
+            .where(AuthChallenge.expires_at <= now, AuthChallenge.status == "pending")
+            .values(status="expired", terminal_at=now, code_hmac=None, delivery_state="expired")
+            .returning(AuthChallenge.id)
+            .cte("expired_challenges")
         )
-        if expired:
-            await db.execute(
-                update(AuthChallenge)
-                .where(AuthChallenge.id.in_(expired))
-                .values(status="expired", terminal_at=now, code_hmac=None, delivery_state="expired")
-            )
-            await db.execute(
-                update(OutboxJob)
-                .where(OutboxJob.kind == "email_otp", OutboxJob.reference_id.in_(expired))
-                .values(payload_cipher=None, state="cancelled")
-            )
+        await db.execute(
+            update(OutboxJob)
+            .where(OutboxJob.kind == "email_otp", OutboxJob.reference_id.in_(select(expired.c.id)))
+            .values(payload_cipher=None, state="cancelled")
+            .execution_options(synchronize_session=False)
+        )
         await db.execute(
             update(AuthChallenge)
-            .where(AuthChallenge.terminal_at <= now - timedelta(days=1))
+            .where(
+                AuthChallenge.terminal_at <= now - timedelta(days=1),
+                or_(AuthChallenge.email.is_not(None), AuthChallenge.code_hmac.is_not(None)),
+            )
             .values(email=None, code_hmac=None)
         )
         heartbeat = insert(WorkerHeartbeat).values(name="default", last_seen_at=now)

@@ -11,7 +11,7 @@ from test_product import env as env, people, call, case, hint, claim, opened_cha
 from test_auth import auth_env as auth_env
 from app.admin.models import ModerationAction
 from app.modules.auth.models import User, District
-from app.modules.product.models import Case, Hint, Claim, Ledger, MonthlyTitle
+from app.modules.product.models import Case, Hint, Ledger, MonthlyTitle
 from app.modules.product.services import adjust_award
 from app.modules.product.maintenance import run_maintenance
 from app.db.base import utcnow
@@ -247,33 +247,25 @@ async def test_public_comment_reward_is_once_and_does_not_grant_tracker(env):
 
 
 @pytest.mark.asyncio
-async def test_two_simultaneous_accepts_have_one_winner(env):
-    users = await people(env)
-    _, author = users[0]
-    _, one = users[1]
-    _, two = users[2]
-    c = await case(env, author)
-    a = await claim(env, c, one)
-    b = await claim(env, c, two)
+@pytest.mark.parametrize("category", ["meeting", "old_friends", "lost", "witnesses"])
+async def test_concurrent_accepts_open_a_private_chat_per_claimant(env, category):
+    (_, owner), (_, first), (_, second), _ = await people(env)
+    listing = await case(env, owner, category=category)
+    pending = [await claim(env, listing, author) for author in (first, second)]
 
     async def accept(row):
-        return await env[0].post(
-            f"/v1/claims/{row['id']}/accept",
-            headers={**author, "Idempotency-Key": str(uuid4())},
-            json={"expected_version": row["version"], "grant_contact": True},
-        )
+        return await call(env, "POST", f"/claims/{row['id']}/accept", owner,
+                          {"expected_version": row["version"], "grant_contact": True})
 
-    outcomes = await asyncio.gather(accept(a), accept(b))
-    assert sorted(r.status_code for r in outcomes) == [200, 409]
-    async with env[1]() as db:
-        assert (
-            await db.scalar(
-                select(func.count())
-                .select_from(Claim)
-                .where(Claim.case_id == UUID(c["id"]), Claim.status == "accepted")
-            )
-            == 1
-        )
+    accepted = await asyncio.gather(*(accept(row) for row in pending))
+    chat_ids = {row["chat_id"] for row in accepted}
+    assert len(chat_ids) == 2 and None not in chat_ids
+    assert all(row["status"] == "accepted" for row in accepted)
+    assert (await accept(pending[0]))["chat_id"] == accepted[0]["chat_id"]
+    assert {row["id"] for row in (await call(env, "GET", "/conversations", owner))["items"]} == chat_ids
+    for row, participant in zip(accepted, (first, second), strict=True):
+        inbox = (await call(env, "GET", "/conversations", participant))["items"]
+        assert [chat["id"] for chat in inbox] == [row["chat_id"]]
 
 
 @pytest.mark.asyncio

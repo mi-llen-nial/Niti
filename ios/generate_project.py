@@ -22,7 +22,7 @@ for file in files:
     ref = obj(path,'PBXFileReference',f'lastKnownFileType = sourcecode.swift; path = {q(path)}; sourceTree = SOURCE_ROOT;')
     refs.append(ref); source_builds.append(obj('build:'+path,'PBXBuildFile',f'fileRef = {ref};'))
 resources=[]
-for path,kind in [('Niti/Resources/Assets.xcassets','folder.assetcatalog'),('Niti/Resources/Localizable.xcstrings','text.json.xcstrings'),('Niti/Resources/PrivacyInfo.xcprivacy','text.xml')]:
+for path,kind in [('Niti/Resources/Assets.xcassets','folder.assetcatalog'),('Niti/Resources/Localizable.xcstrings','text.json.xcstrings'),('Niti/Resources/PrivacyInfo.xcprivacy','text.xml'),('Niti/Resources/LaunchScreen.storyboard','file.storyboard')]:
     ref=obj(path,'PBXFileReference',f'lastKnownFileType = {kind}; path = {q(path)}; sourceTree = SOURCE_ROOT;')
     refs.append(ref); resources.append(obj('build:'+path,'PBXBuildFile',f'fileRef = {ref};'))
 product = obj('app-product','PBXFileReference','explicitFileType = wrapper.application; path = Niti.app; sourceTree = BUILT_PRODUCTS_DIR;')
@@ -45,7 +45,7 @@ def config_list(target):
             extra=''
         elif target == 'app':
             path=f'Niti/Configuration/{name}.xcconfig'; configref=obj(path,'PBXFileReference',f'lastKnownFileType = text.xcconfig; path = {q(path)}; sourceTree = SOURCE_ROOT;')
-            settings='PRODUCT_NAME = Niti; PRODUCT_BUNDLE_IDENTIFIER = "$(NITI_BUNDLE_ID)"; INFOPLIST_FILE = "Niti/Configuration/'+name+'-Info.plist"; ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; CODE_SIGN_STYLE = Automatic; CODE_SIGN_ENTITLEMENTS = "$(NITI_ENTITLEMENTS)"; DEVELOPMENT_TEAM = "$(NITI_TEAM_ID)"; TARGETED_DEVICE_FAMILY = 1; MARKETING_VERSION = "$(NITI_MARKETING_VERSION)"; CURRENT_PROJECT_VERSION = "$(NITI_BUILD_NUMBER)"; GENERATE_INFOPLIST_FILE = NO; LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";'
+            settings='PRODUCT_NAME = Niti; PRODUCT_BUNDLE_IDENTIFIER = "$(NITI_BUNDLE_ID)"; INFOPLIST_FILE = "Niti/Configuration/'+name+'-Info.plist"; ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor; CODE_SIGN_STYLE = Automatic; CODE_SIGN_ENTITLEMENTS = "$(NITI_ENTITLEMENTS)"; DEVELOPMENT_TEAM = "$(NITI_TEAM_ID)"; TARGETED_DEVICE_FAMILY = 1; MARKETING_VERSION = "$(NITI_MARKETING_VERSION)"; CURRENT_PROJECT_VERSION = "$(NITI_BUILD_NUMBER)"; GENERATE_INFOPLIST_FILE = NO; LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";'
             extra=f'baseConfigurationReference = {configref};'
         else:
             settings=f'PRODUCT_NAME = "$(TARGET_NAME)"; PRODUCT_BUNDLE_IDENTIFIER = app.findudu.{target}; GENERATE_INFOPLIST_FILE = YES; TARGETED_DEVICE_FAMILY = 1; CODE_SIGN_STYLE = Automatic;'
@@ -80,12 +80,15 @@ scheme=f'''<?xml version="1.0" encoding="UTF-8"?>
 scheme_dir=project/'xcshareddata/xcschemes'; scheme_dir.mkdir(parents=True,exist_ok=True); (scheme_dir/'Niti.xcscheme').write_text(scheme)
 
 for configuration in ['Debug','Staging','Release']:
-    base='http:/$()/127.0.0.1:8000' if configuration=='Debug' else 'https:/$()/api.example.invalid'
-    apns_environment='development' if configuration=='Debug' else 'production'
-    config=f'NITI_ENTITLEMENTS = Niti/Configuration/Local.entitlements\nNITI_ASSOCIATED_DOMAIN =\nAPNS_ENABLED = NO\nAPNS_ENVIRONMENT = {apns_environment}\nNITI_BUNDLE_ID = app.findudu.ios\nNITI_TEAM_ID =\nNITI_MARKETING_VERSION = 1.0.0\nNITI_BUILD_NUMBER = 5\nAPI_BASE_URL = {base}\nPUBLIC_WEB_URL = {base}\nAPI_REQUEST_TIMEOUT = 25\n#include? "Local.xcconfig"\n'
-    if configuration=='Debug': config+='#include? "DebugDevice.local.xcconfig"\n'
-    (app/'Configuration'/f'{configuration}.xcconfig').write_text(config)
-    info={'CFBundleDevelopmentRegion':'ru','CFBundleDisplayName':'Niti','CFBundleExecutable':'$(EXECUTABLE_NAME)','CFBundleIdentifier':'$(PRODUCT_BUNDLE_IDENTIFIER)','CFBundleInfoDictionaryVersion':'6.0','CFBundleName':'$(PRODUCT_NAME)','CFBundlePackageType':'APPL','CFBundleShortVersionString':'$(MARKETING_VERSION)','CFBundleVersion':'$(CURRENT_PROJECT_VERSION)','LSRequiresIPhoneOS':True,'UILaunchScreen':{},'UIApplicationSceneManifest':{'UIApplicationSupportsMultipleScenes':False},'UISupportedInterfaceOrientations':['UIInterfaceOrientationPortrait','UIInterfaceOrientationLandscapeLeft','UIInterfaceOrientationLandscapeRight'],'NSLocationWhenInUseUsageDescription':'Геопозиция нужна, чтобы показать дела рядом с вами. Она не публикуется.','APNS_ENABLED':'$(APNS_ENABLED)','APNS_ENVIRONMENT':'$(APNS_ENVIRONMENT)','API_BASE_URL':'$(API_BASE_URL)','PUBLIC_WEB_URL':'$(PUBLIC_WEB_URL)','CFBundleURLTypes':[{'CFBundleURLName':'findudu','CFBundleURLSchemes':['findudu','niti']} ]}
+    # Release.xcconfig is maintained independently so Archive and the CLI use the same settings.
+    if configuration != 'Release':
+        base='http:/$()/127.0.0.1:8000' if configuration=='Debug' else 'https:/$()/api.example.invalid'
+        apns_environment='development' if configuration=='Debug' else 'production'
+        build_number=14 if configuration=='Debug' else 6
+        config=f'NITI_ENTITLEMENTS = Niti/Configuration/Push.entitlements\nNITI_ENTITLEMENTS[sdk=iphonesimulator*] = Niti/Configuration/Local.entitlements\nNITI_ASSOCIATED_DOMAIN =\nAPNS_ENABLED = YES\nAPNS_ENABLED[sdk=iphonesimulator*] = NO\nAPNS_ENVIRONMENT = {apns_environment}\nNITI_BUNDLE_ID = app.findudu.ios\nNITI_TEAM_ID =\nNITI_MARKETING_VERSION = 1.0.0\nNITI_BUILD_NUMBER = {build_number}\nAPI_BASE_URL = {base}\nPUBLIC_WEB_URL = {base}\nAPI_REQUEST_TIMEOUT = 25\n#include? "Local.xcconfig"\n'
+        if configuration=='Debug': config+='#include? "DebugDevice.local.xcconfig"\n'
+        (app/'Configuration'/f'{configuration}.xcconfig').write_text(config)
+    info={'CFBundleDevelopmentRegion':'ru','CFBundleDisplayName':'Niti','CFBundleExecutable':'$(EXECUTABLE_NAME)','CFBundleIdentifier':'$(PRODUCT_BUNDLE_IDENTIFIER)','CFBundleInfoDictionaryVersion':'6.0','CFBundleName':'$(PRODUCT_NAME)','CFBundlePackageType':'APPL','CFBundleShortVersionString':'$(MARKETING_VERSION)','CFBundleVersion':'$(CURRENT_PROJECT_VERSION)','LSRequiresIPhoneOS':True,'UILaunchStoryboardName':'LaunchScreen','UIApplicationSceneManifest':{'UIApplicationSupportsMultipleScenes':False},'UISupportedInterfaceOrientations':['UIInterfaceOrientationPortrait','UIInterfaceOrientationLandscapeLeft','UIInterfaceOrientationLandscapeRight'],'NSLocationWhenInUseUsageDescription':'Геопозиция нужна для карты и напоминаний о пропажах рядом. Напоминания можно включить в настройках Niti.','APNS_ENABLED':'$(APNS_ENABLED)','APNS_ENVIRONMENT':'$(APNS_ENVIRONMENT)','API_BASE_URL':'$(API_BASE_URL)','PUBLIC_WEB_URL':'$(PUBLIC_WEB_URL)','CFBundleURLTypes':[{'CFBundleURLName':'findudu','CFBundleURLSchemes':['findudu','niti']} ]}
     info['ITSAppUsesNonExemptEncryption']=False
     info['API_REQUEST_TIMEOUT']='$(API_REQUEST_TIMEOUT)'
     if configuration=='Debug': info['NSAppTransportSecurity']={'NSAllowsLocalNetworking':True,'NSExceptionDomains':{'localhost':{'NSExceptionAllowsInsecureHTTPLoads':True},'127.0.0.1':{'NSExceptionAllowsInsecureHTTPLoads':True}}}; info['NSLocalNetworkUsageDescription']='Подключение к локальному серверу Niti для разработки.'

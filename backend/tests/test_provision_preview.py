@@ -49,6 +49,7 @@ def render_configuration():
     values["EMAIL_PROVIDER"] = next(
         item["value"] for item in row["envVars"] if item["key"] == "EMAIL_PROVIDER"
     )
+    values["APNS_ENVIRONMENT"] = "sandbox"
     return provision["render_payload"](row, values, "tea-niti")
 
 
@@ -189,3 +190,15 @@ def test_resend_runtime_key_is_allowed_but_management_and_unused_provider_keys_a
     selected = provision["selected_email_provider"]({"EMAIL_PROVIDER": "resend"})
     assert selected == ("resend", "https://api.resend.com", "RESEND_API_KEY")
     assert "BREVO_API_KEY" not in provision["REQUIRED"]
+
+@pytest.mark.parametrize("configured, expected", [("", "sandbox"), ("production", "production"), ("both", "both")])
+def test_preview_preserves_apns_environment(configured, expected):
+    root = Path(__file__).resolve().parents[2]
+    row = provision["blueprint"](root / "render.yaml")
+    specs = {item["key"]: item for item in row["envVars"]}
+    assert specs["APNS_ENVIRONMENT"] == {"key": "APNS_ENVIRONMENT", "sync": False}
+    values = {key: "fixture" for key in specs}
+    values["EMAIL_PROVIDER"] = specs["EMAIL_PROVIDER"]["value"]
+    values["APNS_ENVIRONMENT"] = configured
+    env = {entry["key"]: entry["value"] for entry in provision["render_env"](row, values)}
+    assert env["APNS_ENVIRONMENT"] == expected

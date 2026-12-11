@@ -117,7 +117,7 @@ def validate_values(values: dict, development: dict | None = None) -> list[str]:
         for key in ("APNS_KEY_ID", "APNS_TEAM_ID", "APNS_PRIVATE_KEY_PATH", "APNS_TOPIC"):
             if not values.get(key):
                 errors.append(f"missing:{key}")
-        if values.get("APNS_ENVIRONMENT") != "production" or values.get("APNS_TOPIC") != bundle:
+        if values.get("APNS_ENVIRONMENT") not in {"production", "both"} or values.get("APNS_TOPIC") != bundle:
             errors.append("APNS_must_match_distribution_topic_and_environment")
     return errors
 

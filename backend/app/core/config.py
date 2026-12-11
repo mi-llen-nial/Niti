@@ -12,6 +12,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=("../.env", ".env"), extra="ignore", case_sensitive=False)
     app_env: Literal["development", "test", "staging", "production"] = "development"
     database_url: str = "postgresql+asyncpg://findudu:findudu@localhost:5432/findudu"
+    realtime_database_url: str = ""
     database_pool_size: int = Field(default=5, ge=1, le=20)
     database_max_overflow: int = Field(default=5, ge=0, le=20)
     test_database_url: str = "postgresql+asyncpg://findudu:findudu@localhost:5432/findudu_test"
@@ -32,6 +33,7 @@ class Settings(BaseSettings):
     public_web_url: str = "http://localhost:8000"
     api_public_url: str = "http://localhost:8000"
     support_email: str = "support@example.invalid"
+    publisher_user_id: str = ""
     legal_operator_name: str = ""
     legal_operator_address: str = ""
     default_city: str = "Алматы"
@@ -42,7 +44,7 @@ class Settings(BaseSettings):
     apns_team_id: str = ""
     apns_private_key_path: str = ""
     apns_topic: str = ""
-    apns_environment: Literal["sandbox", "production"] = "sandbox"
+    apns_environment: Literal["sandbox", "production", "both"] = "sandbox"
     apple_team_id: str = ""
     ios_bundle_id: str = ""
     ios_application_identifier: str = ""
@@ -63,6 +65,12 @@ class Settings(BaseSettings):
     deletion_journal_path: str = "../.local/deletion-journal.jsonl"
     deletion_journal_database_url: str = ""
     hosting_mode: Literal["standard", "free_preview"] = "standard"
+
+    @property
+    def apns_environments(self) -> tuple[str, ...]:
+        if self.apns_environment == "both":
+            return ("sandbox", "production")
+        return (self.apns_environment,)
 
     @model_validator(mode="after")
     def secure_configuration(self):

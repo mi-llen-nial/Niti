@@ -11,7 +11,7 @@ from sqlalchemy import select, func
 from test_auth import auth_env as auth_env, login
 from app.db.base import utcnow
 from app.modules.product.router import router
-from app.modules.product.models import Case, Hint, Ledger, Message, Chat, CheckAttempt
+from app.modules.product.models import Case, Comment, Hint, Ledger, Message, Chat, CheckAttempt
 from app.modules.product.services import adjust_award, public_policy, private_policy
 from app.core.errors import AppError
 
@@ -129,6 +129,139 @@ async def test_anonymous_case_visibility_pi_filter_and_idempotency(env):
 
 
 @pytest.mark.asyncio
+async def test_reply_targets_follow_visibility_and_idempotency(env):
+    (_, author), (helper_id, helper), (_, reader), (_, outsider) = await people(env)
+    listing = await case(env, author)
+    path = f"/cases/{listing['id']}/comments"
+    top = await call(env, "POST", path, author, {"body": "Первый комментарий от автора."})
+    assert not top["is_reply"] and not top["can_reply"]
+    public = (await call(env, "GET", path, helper))["items"][0]
+    assert public["can_reply"] and public["author"] is None
+    await call(env, "POST", path, author, {"body": "Ответ себе.", "reply_to_id": top["id"]}, 422)
+    other_case = await case(env, author)
+    await call(
+        env,
+        "POST",
+        f"/cases/{other_case['id']}/comments",
+        helper,
+        {"body": "Ответ в другом деле.", "reply_to_id": top["id"]},
+        404,
+    )
+    key = str(uuid4())
+    payload = {"body": "Ответ помощника.", "reply_to_id": top["id"]}
+    reply = await call(env, "POST", path, helper, payload, key=key)
+    assert reply["reply_to"] == {"id": top["id"], "author_display_name": "Автор дела", "body": top["body"]}
+    assert (
+        reply["is_reply"] and (await call(env, "POST", path, helper, payload, key=key))["id"] == reply["id"]
+    )
+    nested = await call(env, "POST", path, reader, {"body": "Уточняющий вопрос.", "reply_to_id": reply["id"]})
+    assert nested["reply_to"]["id"] == reply["id"]
+    await call(env, "PUT", f"/blocks/{helper_id}", outsider)
+    rows = (await call(env, "GET", path, outsider))["items"]
+    assert next(r for r in rows if r["id"] == nested["id"])["reply_to"] is None
+    await call(env, "POST", path, outsider, {"body": "Скрытый адресат.", "reply_to_id": reply["id"]}, 404)
+    async with env[1]() as db:
+        moderated = await db.get(Comment, UUID(reply["id"]))
+        moderated.moderation_status = "hidden"
+        await db.commit()
+    rows = (await call(env, "GET", path, reader))["items"]
+    assert next(r for r in rows if r["id"] == nested["id"])["reply_to"] is None
+    await call(env, "POST", path, reader, {"body": "Еще ответ.", "reply_to_id": reply["id"]}, 404)
+    await call(env, "DELETE", f"/comments/{top['id']}", author)
+    rows = (await call(env, "GET", path, helper))["items"]
+    assert next(r for r in rows if r["id"] == reply["id"])["reply_to"] is None
+    assert not next(r for r in rows if r["id"] == top["id"])["can_reply"]
+    await call(env, "POST", path, helper, payload, 404)
+
+
+@pytest.mark.asyncio
+async def test_message_edits_are_private_conflict_checked_and_synchronized(env):
+    (_, owner), (_, member), (_, outsider), _ = await people(env)
+    listing = await case(env, owner)
+    opened = await opened_chat(env, listing, owner, member)
+    chat_path = f"/chats/{opened['chat_id']}"
+    path = chat_path + "/messages"
+    original = {"body": "Встречаемся у парка.", "client_message_id": str(uuid4())}
+    first = await call(env, "POST", path, owner, original)
+    second = await call(env, "POST", path, owner, {"body": "Рядом с фонтаном.", "client_message_id": str(uuid4())})
+    target = path + "/" + first["id"]
+    await call(env, "PUT", chat_path + "/read", member, {"last_read_seq": 2})
+    edit = {"body": "Встречаемся у восточного входа.", "expected_edit_seq": 0}
+    assert first["edit_seq"] == 0 and first["edited_at"] is None
+
+    await call(env, "PATCH", target, member, edit, 404)
+    await call(env, "PATCH", target, outsider, edit, 404)
+    await call(env, "GET", target, outsider, expected=404)
+    other = await opened_chat(env, await case(env, owner), owner, outsider)
+    await call(env, "PATCH", f"/chats/{other['chat_id']}/messages/{first['id']}", owner, edit, 404)
+    key = str(uuid4())
+    saved = await call(env, "PATCH", target, owner, edit, key=key)
+    assert (saved["id"], saved["seq"], saved["created_at"]) == (first["id"], 1, first["created_at"])
+    assert saved["body"] == edit["body"] and saved["edited_at"] and saved["edit_seq"] == 1
+    retry = await call(env, "PATCH", target, owner, edit, key=key)
+    assert retry == saved
+    assert (await call(env, "POST", path, owner, original))["body"] == edit["body"]
+    await call(env, "POST", path, owner, {**original, "body": "Другое сообщение."}, 409)
+    conflict = await call(env, "PATCH", target, owner, {**edit, "body": "Устаревший черновик."}, 409)
+    assert conflict["error"]["code"] == "message_edit_conflict"
+    assert (await call(env, "GET", target, member))["body"] == edit["body"]
+    original_notices = [n for n in (await call(env, "GET", "/notifications", member))["items"] if n["type"] == "chat_message"]
+    assert len(original_notices) == 2 and all(n["title"] == "Новое сообщение" for n in original_notices)
+
+    check_contact = {"expected_edit_seq": 1, "body": "Моя почта hello@example.com"}
+    key = str(uuid4())
+    rejected = await call(env, "PATCH", target, owner, check_contact, 422, key=key)
+    assert rejected["error"]["code"] == "contact_confirmation_required"
+    saved = await call(env, "PATCH", target, owner, {**check_contact, "own_contact_confirmed": True}, key=key)
+    assert saved["edit_seq"] == 2 and saved["body"] == check_contact["body"]
+    await call(env, "PATCH", target, owner, {"expected_edit_seq": 2, "body": "Его квартира 10", "own_contact_confirmed": True}, 422)
+    outcomes = await asyncio.gather(*[
+        env[0].patch("/v1" + target, headers={**owner, "Idempotency-Key": str(uuid4())},
+                     json={"body": text, "expected_edit_seq": 2})
+        for text in ["У синего входа.", "У белого входа."]
+    ])
+    assert sorted(result.status_code for result in outcomes) == [200, 409]
+    await call(env, "PATCH", path + "/" + second["id"], owner, {"body": "Рядом с часами.", "expected_edit_seq": 0})
+    changes = await call(env, "GET", path + "?edits_after=0&limit=1", member)
+    assert changes["has_more"] and changes["items"][0]["id"] == first["id"]
+    more = await call(env, "GET", path + "?edits_after=" + changes["next_cursor"], member)
+    assert not more["has_more"] and [m["id"] for m in more["items"]] == [second["id"]]
+    assert not (await call(env, "GET", path + "?after_seq=2", member))["items"]
+    await call(env, "GET", path + "?after_seq=2&edits_after=0", member, expected=422)
+    remote = await call(env, "GET", chat_path, member)
+    assert remote["unread_count"] == 0 and remote["last_edit_seq"] == 4
+    assert (await call(env, "GET", chat_path, owner))["counterparty_read_seq"] == 2
+    async with env[1]() as db:
+        row = await db.get(Message, UUID(first["id"]))
+        assert row.initial_body_hash and len(row.initial_body_hash) == 64
+        assert all(text not in row.body for text in ["Встречаемся", "входа", "example"])
+        row.deleted_at = utcnow()
+        row.body = None
+        await db.commit()
+    await call(env, "PATCH", target, owner, {"body": "Другой текст.", "expected_edit_seq": 3}, 404)
+    await call(env, "POST", chat_path + "/revoke-consent", member, {"expected_version": remote["version"]})
+    await call(env, "PATCH", path + "/" + second["id"], owner, {"body": "Новый текст.", "expected_edit_seq": 4}, 409)
+
+
+@pytest.mark.asyncio
+async def test_each_participant_sees_the_other_read_boundary(env):
+    (_, owner), (_, member), (_, outsider), _ = await people(env)
+    listing = await case(env, owner)
+    chat = await opened_chat(env, listing, owner, member)
+    path = f"/chats/{chat['chat_id']}"
+    for text in ["Первое сообщение.", "Второе сообщение."]:
+        await call(env, "POST", path + "/messages", owner, {"body": text, "client_message_id": str(uuid4())})
+    await call(env, "PUT", path + "/read", member, {"last_read_seq": 1})
+    mine = await call(env, "GET", path, owner)
+    theirs = await call(env, "GET", path, member)
+    assert mine["counterparty_read_seq"] == 1 and theirs["unread_count"] == 1
+    assert theirs["counterparty_read_seq"] == 0
+    await call(env, "PUT", path + "/read", outsider, {"last_read_seq": 2}, 404)
+    await call(env, "PUT", path + "/read", member, {"last_read_seq": 99})
+    assert (await call(env, "GET", path, owner))["counterparty_read_seq"] == 2
+
+
+@pytest.mark.asyncio
 async def test_hint_acl_concurrent_helpful_and_single_award(env):
     users = await people(env)
     _, author = users[0]
@@ -196,9 +329,28 @@ async def test_two_consents_chat_retry_acl_and_block(env):
         *[call(env, "POST", f"/chats/{chat_id}/messages", author, body) for _ in range(2)]
     )
     assert messages[0]["id"] == messages[1]["id"] and messages[0]["seq"] == 1
+    events = (await call(env, "GET", "/notifications", claimant))["items"]
+    notices = [item for item in events if item["type"] == "chat_message"]
+    assert len(notices) == 1 and notices[0]["entity_id"] == chat_id
+    route = f"/notifications/{notices[0]['id']}"
+    assert (await call(env, "GET", route, claimant))["read_at"] is None
+    await call(env, "GET", route, outsider, expected=404)
+    await call(env, "GET", route, author, expected=404)
+    baseline = await call(env, "GET", "/notifications/unread-count?preview=true", claimant)
+    assert "snapshot_at" in baseline and "latest" not in baseline
+    preview_path = "/notifications/unread-count?preview=true&since=2020-01-01T00:00:00Z"
+    assert (await call(env, "GET", preview_path, claimant))["latest"]["id"] == notices[0]["id"]
+    assert "latest" not in await call(env, "GET", "/notifications/unread-count", claimant)
     assert (await call(env, "GET", f"/chats/{chat_id}", claimant))["unread_count"] == 1
+    assert (await call(env, "GET", f"/chats/{chat_id}", author))["counterparty_read_seq"] == 0
+    await call(env, "GET", f"/chats/{chat_id}/messages", claimant)
+    assert (await call(env, "GET", f"/chats/{chat_id}", author))["counterparty_read_seq"] == 0
     await call(env, "PUT", f"/chats/{chat_id}/read", claimant, {"last_read_seq": 1})
+    await call(env, "PUT", f"/chats/{chat_id}/read", claimant, {"last_read_seq": 0})
+    assert (await call(env, "GET", f"/chats/{chat_id}", author))["counterparty_read_seq"] == 1
+    assert (await call(env, "GET", f"/chats/{chat_id}", claimant))["counterparty_read_seq"] == 0
     assert (await call(env, "GET", f"/chats/{chat_id}", claimant))["unread_count"] == 0
+    assert (await call(env, "GET", route, claimant))["read_at"] is not None
     block = await call(env, "PUT", f"/blocks/{cid}", author)
     await call(
         env,
@@ -254,6 +406,8 @@ async def test_resolution_contact_rewards_and_repeats(env):
     assert again["id"] == r["id"]
     stats = await call(env, "GET", "/me/progression", helper)
     assert stats["points"] == 230 and stats["confirmed_solved_count"] == 1
+    (decisive,) = (await call(env, "GET", f"/cases/{c['id']}/hints", author))["items"]
+    assert decisive["id"] == h["id"] and decisive["awarded_points"] == 230
     assert (await call(env, "GET", f"/cases/{c['id']}", author))["lifecycle"] == "solved"
     await call(
         env,
@@ -320,7 +474,8 @@ async def test_declined_contact_never_exposes_profile_or_gives_bonus(env):
 async def test_return_needs_both_confirmations(env):
     users = await people(env)
     _, author = users[0]
-    _, helper = users[1]
+    helper_id, helper = users[1]
+    _, observer = users[3]
     c = await case(env, author, "lost")
     h = await hint(env, c, helper)
     await call(
@@ -344,12 +499,94 @@ async def test_return_needs_both_confirmations(env):
         },
     )
     assert r["status"] == "pending_confirmation"
+    assert (await call(env, "GET", "/me/progression", helper))["points"] == 30
+    await call(env, "GET", f"/cases/{c['id']}/thanks/recipients", author, expected=409)
     assert (await call(env, "GET", f"/cases/{c['id']}", author))["lifecycle"] == "open"
     await call(
         env, "POST", f"/resolutions/{r['id']}/confirm", helper, {"expected_version": r["version"] + 1}, 409
     )
     r = await call(env, "POST", f"/resolutions/{r['id']}/confirm", helper, {"expected_version": r["version"]})
-    assert r["status"] == "confirmed" and (await call(env, "GET", "/me/progression", helper))["points"] == 180
+    assert r["status"] == "confirmed"
+    await call(env, "POST", f"/resolutions/{r['id']}/confirm", helper, {"expected_version": r["version"]})
+    stats = await call(env, "GET", "/me/progression", helper)
+    assert (stats["points"], stats["confirmed_solved_count"]) == (180, 1)
+    path = f"/cases/{c['id']}/thanks"
+    (person,) = await call(env, "GET", path + "/recipients", author)
+    assert person["id"] == str(helper_id) and not person["is_return_claim"]
+    body = {"to_user_id": person["id"], "body": "Спасибо, что привезли вещь!"}
+    key = str(uuid4())
+    thanks = await call(env, "POST", path, author, body, key=key)
+    assert (await call(env, "POST", path, author, body, key=key))["id"] == thanks["id"]
+    assert not (await call(env, "GET", f"/users/{helper_id}/profile", observer))["thanks"]
+    received = (await call(env, "GET", "/me/thanks", helper))["items"]
+    assert [entry["id"] for entry in received] == [thanks["id"]]
+    await call(env, "PUT", f"/thanks/{thanks['id']}/publication-consent", helper,
+               {"status": "granted", "expected_version": thanks["version"]})
+    public = (await call(env, "GET", f"/users/{helper_id}/profile", observer))["thanks"]
+    assert [entry["body"] for entry in public] == [body["body"]]
+    assert (await call(env, "GET", "/me/progression", helper))["points"] == 180
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("direction", ["lost", "found"])
+async def test_thanks_for_confirmed_return_without_hint(env, direction):
+    (_, owner), (finder_id, finder), (other_id, other), _ = await people(env)
+    listing = await case(env, owner, "lost", lost_direction=direction)
+    path = f"/cases/{listing['id']}"
+    reply = await claim(env, listing, finder, desired=True)
+    await call(env, "POST", f"/claims/{reply['id']}/accept", owner,
+               {"expected_version": reply["version"], "grant_contact": False})
+    result = await call(env, "POST", path + "/resolution", owner, {
+        "expected_version": listing["version"], "outcome": "item_returned", "claim_id": reply["id"]
+    })
+    await call(env, "POST", f"/resolutions/{result['id']}/confirm", finder,
+               {"expected_version": result["version"]})
+    people_to_thank = await call(env, "GET", path + "/thanks/recipients", owner)
+    text = {"body": "Спасибо за возврат!"}
+    await call(env, "POST", path + "/thanks", owner, {**text, "to_user_id": str(other_id)}, 422)
+    await call(env, "GET", path + "/thanks/recipients", other, expected=404)
+    if direction == "found":
+        # Collecting one's own belongings earns no reward or returner attribution.
+        assert not people_to_thank
+        await call(env, "POST", path + "/thanks", owner, {**text, "return_claim_id": reply["id"]}, 422)
+    else:
+        (choice,) = people_to_thank
+        assert choice["is_return_claim"] and choice["id"] == reply["id"]
+        await call(env, "POST", path + "/thanks", owner, {**text, "to_user_id": str(finder_id)}, 422)
+        thx = await call(env, "POST", path + "/thanks", owner, {**text, "return_claim_id": choice["id"]})
+        assert thx["to_user"] is None
+        assert (await call(env, "GET", "/me/thanks", finder))["items"][0]["id"] == thx["id"]
+        assert not (await call(env, "GET", f"/users/{finder_id}/profile", other))["thanks"]
+    assert (await call(env, "GET", "/me/progression", finder))["points"] == 0
+
+
+@pytest.mark.asyncio
+async def test_removed_hint_does_not_reveal_private_return_participant(env):
+    (_, owner), (_, finder), *_ = await people(env)
+    listing = await case(env, owner, "lost")
+    clue = await hint(env, listing, finder)
+    await call(env, "PUT", f"/hints/{clue['id']}/review", owner,
+               {"expected_version": clue["version"], "review": "helpful"})
+    # A removed contribution retains its review history.
+    async with env[1]() as db:
+        removed = await db.get(Hint, UUID(clue["id"]))
+        removed.removed_at = utcnow()
+        await db.commit()
+    response = await claim(env, listing, finder)
+    await call(env, "POST", f"/claims/{response['id']}/accept", owner,
+               {"expected_version": response["version"], "grant_contact": False})
+    path = f"/cases/{listing['id']}"
+    result = await call(env, "POST", path + "/resolution", owner, {
+        "expected_version": listing["version"], "outcome": "item_returned", "claim_id": response["id"]
+    })
+    await call(env, "POST", f"/resolutions/{result['id']}/confirm", finder,
+               {"expected_version": result["version"]})
+    (choice,) = await call(env, "GET", path + "/thanks/recipients", owner)
+    assert choice["is_return_claim"]
+    thanks = await call(env, "POST", path + "/thanks", owner,
+                        {"return_claim_id": choice["id"], "body": "Спасибо за ключи!"})
+    assert thanks["to_user"] is None
+    assert (await call(env, "GET", f"/thanks/{thanks['id']}", owner))["to_user"] is None
 
 
 @pytest.mark.asyncio

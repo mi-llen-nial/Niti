@@ -17,7 +17,13 @@ class RequestBodyLimit:
         case_write = (scope["method"] == "POST" and path == "/v1/cases") or (
             scope["method"] == "PATCH" and re.fullmatch(r"/v1/cases/[0-9a-fA-F-]{36}", path)
         )
-        maximum = 1024 * 1024 if case_write else self.maximum
+        comment_create = scope["method"] == "POST" and re.fullmatch(r"/v1/cases/[0-9a-fA-F-]{36}/comments", path)
+        if case_write or comment_create:
+            maximum = 1536 * 1024  # Five 192 KiB JPEGs in base64, plus escaped slashes and other fields.
+        elif scope["method"] == "PUT" and path == "/v1/me/avatar":
+            maximum = 384 * 1024  # 192 KiB JPEG, base64, and JSON escaping.
+        else:
+            maximum = self.maximum
 
         async def reject():
             state = scope.setdefault("state", {})

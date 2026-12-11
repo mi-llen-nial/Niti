@@ -57,10 +57,10 @@ struct APIError: Error, LocalizedError, Sendable {
     case "contact_confirmation_required": "Подтвердите, что это ваши контакты или материалы"
     case "consent_required", "mutual_consent_required": "Нужно согласие обоих участников"
     case "contact_declined": "Участник не хочет контакта"
-    case "case_not_editable": "Это дело нельзя изменить"
-    case "case_not_open": "Дело уже завершено"
-    case "case_open": "Сначала завершите или закройте дело"
-    case "claim_exists": "У вас уже есть отклик по этому делу"
+    case "case_not_editable": "Это объявление нельзя изменить"
+    case "case_not_open": "Объявление уже завершено"
+    case "case_open": "Сначала завершите или закройте объявление"
+    case "claim_exists": "Вы уже откликнулись на это объявление"
     case "accepted_claim_exists": "В этом деле уже принят другой отклик"
     case "claim_final", "claim_unavailable": "Отклик больше не доступен для изменения"
     case "hint_reviewed": "Подсказка уже оценена"
@@ -212,6 +212,30 @@ actor APIClient {
     guard try prepareRestore() else { return nil }
     return try await refresh()
   }
+  enum SignOutResult {
+    case confirmed, localOnly, superseded
+  }
+
+  func signOut(all: Bool) async throws -> SignOutResult {
+    let startingGeneration = generation
+    let result: SignOutResult
+    do {
+      let _: EmptyResponse = try await request(
+        all ? "/auth/logout-all" : "/auth/logout", method: "POST", body: [:], key: UUID().uuidString)
+      result = .confirmed
+    } catch {
+      result = .localOnly
+    }
+    // The server can finish revocation after the user has signed in again.
+    guard startingGeneration == generation else {
+      return accessToken == nil && refreshToken == nil ? .localOnly : .superseded
+    }
+    try clear()
+    return result
+  }
+
+  func isCurrent(generation expected: Int) -> Bool { generation == expected }
+
   func isSignedOut(generation expected: Int) -> Bool {
     generation == expected && refreshToken == nil && accessToken == nil
   }
@@ -299,10 +323,69 @@ actor APIClient {
     refreshTask = task
     return try await task.value
   }
+  /// Consumes one SSE connection with the same token rotation and account isolation as REST.
+  func listen(query: [String: String], receive: @Sendable (RealtimeEvent) async -> Void) async throws {
+    let start = generation
+    if accessToken == nil, refreshToken != nil { _ = try await refresh() }
+    for attempt in 0...1 {
+      guard generation == start, !Task.isCancelled else { throw APIError.cancelled }
+      let sentToken = accessToken
+      var parts = URLComponents(url: baseURL.appendingPathComponent("v1/sync/events"), resolvingAgainstBaseURL: false)!
+      parts.queryItems = query.filter { !$0.value.isEmpty }.sorted { $0.key < $1.key }.map {
+        URLQueryItem(name: $0.key, value: $0.value)
+      }
+      var request = URLRequest(url: parts.url!)
+      request.timeoutInterval = 75
+      request.setValue("text/event-stream", forHTTPHeaderField: "Accept")
+      request.setValue("no-cache", forHTTPHeaderField: "Cache-Control")
+      if let sentToken { request.setValue("Bearer \(sentToken)", forHTTPHeaderField: "Authorization") }
+      let (bytes, response) = try await session.bytes(for: request)
+      defer { bytes.task.cancel() }
+      guard generation == start else { throw APIError.cancelled }
+      guard let http = response as? HTTPURLResponse else { throw APIError.cancelled }
+      if http.statusCode == 401, attempt == 0, refreshToken != nil {
+        if accessToken == sentToken { _ = try await refresh() }
+        continue
+      }
+      guard http.statusCode == 200 else {
+        if http.statusCode == 401 { await expireSession(ifCurrent: start) }
+        if http.statusCode == 403 { await requestSessionCheck(generation: start) }
+        throw APIError(code: "realtime_unavailable", message: "Не удалось обновить данные", status: http.statusCode)
+      }
+      guard http.mimeType == "text/event-stream" else {
+        throw APIError(code: "invalid_response", message: "Не удалось обновить данные")
+      }
+      var decoder = RealtimeEventDecoder()
+      do {
+        for try await byte in bytes {
+          guard generation == start, !Task.isCancelled else { throw APIError.cancelled }
+          if let event = try decoder.accept(byte: byte) { await receive(event) }
+        }
+      } catch let error as APIError {
+        if error.status == 401, attempt == 0, refreshToken != nil {
+          if accessToken == sentToken { _ = try await refresh() }
+          continue
+        }
+        if error.status == 401, accessToken == sentToken { await expireSession(ifCurrent: start) }
+        if error.status == 403 { await requestSessionCheck(generation: start) }
+        throw error
+      }
+      return
+    }
+  }
+
+  private func requestSessionCheck(generation expected: Int) async {
+    guard generation == expected else { return }
+    await MainActor.run {
+      NotificationCenter.default.post(name: .termsRequired, object: self, userInfo: ["generation": expected])
+    }
+  }
+
   private func perform<T: Decodable & Sendable>(
     _ path: String, method: String, body: [String: JSONValue]?, query: [String: String],
     key: String?, token: String?
   ) async throws -> T {
+    let requestGeneration = generation
     var components = URLComponents(
       url: baseURL.appendingPathComponent("v1" + path), resolvingAgainstBaseURL: false)!
     components.queryItems = query.filter { !$0.value.isEmpty }.sorted { $0.key < $1.key }.map {
@@ -317,7 +400,9 @@ actor APIClient {
     if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
     if let key { request.setValue(key, forHTTPHeaderField: "Idempotency-Key") }
     if let body {
-      request.httpBody = try JSONEncoder().encode(body)
+      let encoder = JSONEncoder()
+      encoder.outputFormatting = .withoutEscapingSlashes
+      request.httpBody = try encoder.encode(body)
       request.setValue("application/json", forHTTPHeaderField: "Content-Type")
     }
     let data: Data
@@ -347,8 +432,12 @@ actor APIClient {
       Self.logger.error(
         "HTTP failure host=\(self.baseURL.host ?? "", privacy: .public) client_request_id=\(requestID, privacy: .public) server_request_id=\(responseID, privacy: .public) status=\(http.statusCode, privacy: .public)"
       )
-      if code == "terms_required" || code == "account_limited" {
-        await MainActor.run { NotificationCenter.default.post(name: .termsRequired, object: nil) }
+      if requestGeneration == generation, token != nil, path != "/auth/session",
+         code == "terms_required" || code == "account_limited" {
+        await MainActor.run {
+          NotificationCenter.default.post(
+            name: .termsRequired, object: self, userInfo: ["generation": requestGeneration])
+        }
       }
       throw APIError(
         code: code,

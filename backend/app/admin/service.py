@@ -4,7 +4,7 @@ from datetime import timedelta
 from uuid import uuid4
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import delete, func, or_, select, update
 
 from app.core.errors import AppError
 from app.core.security import decrypt, encrypt
@@ -165,7 +165,11 @@ async def apply_action(
             obj.removed_at = utcnow()
             obj.body = encrypt("")
         elif target_type == "message":
+            chat = await db.get(p.Chat, obj.chat_id)
+            chat.last_edit_seq += 1
+            obj.edit_seq = chat.last_edit_seq
             obj.deleted_at = utcnow()
+            obj.initial_body_hash = None
             obj.body = None
         else:
             obj.context = encrypt("")
@@ -224,6 +228,10 @@ async def apply_action(
                     if resolution and resolution.status == "pending_confirmation":
                         resolution.status = "cancelled"
                         resolution.version += 1
+        elif target_type == "comment" and obj.moderation_status == "published" and before["moderation_status"] != "published":
+            author = await db.get(User, obj.author_id)
+            if author.status == "active":
+                await domain.notify_published_comment(db, await db.get(p.Case, obj.case_id), obj)
     elif action_name in ("ban", "unban"):
         if target_type != "user" or obj.id == staff.id or obj.status in ("deleting", "deleted"):
             raise AppError(422, "invalid_action", "Нельзя изменить этот аккаунт")
@@ -362,18 +370,18 @@ async def apply_action(
 
 async def cleanup_moderation(db):
     now = utcnow()
-    for report in (
-        await db.scalars(select(Report).where(Report.resolved_at < now - timedelta(days=90)))
-    ).all():
-        report.details_cipher = None
-    for appeal in (
-        await db.scalars(select(Appeal).where(Appeal.resolved_at < now - timedelta(days=90)))
-    ).all():
-        appeal.body_cipher = None
-    for entry in (
-        await db.scalars(select(AuditEntry).where(AuditEntry.created_at < now - timedelta(days=180)))
-    ).all():
-        await db.delete(entry)
+    cutoff = now - timedelta(days=90)
+    await db.execute(
+        update(Report)
+        .where(Report.resolved_at < cutoff, Report.details_cipher.is_not(None))
+        .values(details_cipher=None)
+    )
+    await db.execute(
+        update(Appeal)
+        .where(Appeal.resolved_at < cutoff, Appeal.body_cipher.is_not(None))
+        .values(body_cipher=None)
+    )
+    await db.execute(delete(AuditEntry).where(AuditEntry.created_at < now - timedelta(days=180)))
 
 
 def private_text(kind, obj):

@@ -33,13 +33,13 @@ final class LaunchTests: XCTestCase {
     let enteredLength = (password.value as? String)?.count
     XCTAssertEqual(enteredLength, credentials.password.count, "Secure field input length differs")
     app.buttons["passwordSignInButton"].tap()
-    XCTAssertTrue(app.buttons["Создать дело"].waitForExistence(timeout: 150))
+    XCTAssertTrue(app.buttons["Создать объявление"].waitForExistence(timeout: 150))
     dismissPasswordPrompt(app)
     capture(app, "live-password-feed")
     app.terminate()
     app.launchArguments = ["-AppleLanguages", "(ru)", "-AppleLocale", "ru_RU"]
     app.launch()
-    XCTAssertTrue(app.buttons["Создать дело"].waitForExistence(timeout: 150))
+    XCTAssertTrue(app.buttons["Создать объявление"].waitForExistence(timeout: 150))
     app.buttons["Профиль"].tap()
     let settings = app.buttons["Настройки"]
     reveal(app, settings)
@@ -74,7 +74,7 @@ final class LaunchTests: XCTestCase {
     let app = XCUIApplication()
     app.launchArguments = ["-AppleLanguages", "(ru)", "-AppleLocale", "ru_RU"]
     app.launch()
-    XCTAssertTrue(app.buttons["Создать дело"].waitForExistence(timeout: 130))
+    XCTAssertTrue(app.buttons["Создать объявление"].waitForExistence(timeout: 130))
     app.buttons["Профиль"].tap()
     let settings = app.buttons["Настройки"]
     reveal(app, settings)
@@ -169,6 +169,9 @@ final class LaunchTests: XCTestCase {
 
   @MainActor func testPasswordModeUsesSecureFieldAndCanReturnToCode() throws {
     let app = XCUIApplication()
+    #if targetEnvironment(simulator)
+      app.launchArguments = ["-ui-testing-reset-session", "-AppleLanguages", "(ru)", "-AppleLocale", "ru_RU"]
+    #endif
     app.launch()
     guard app.buttons["Продолжить с почтой"].waitForExistence(timeout: 15) else {
       throw XCTSkip("Requires a signed-out simulator")
@@ -200,6 +203,9 @@ final class LaunchTests: XCTestCase {
 
   @MainActor func testEmailEntryHasNativeKeyboardAndValidation() throws {
     let app = XCUIApplication()
+    #if targetEnvironment(simulator)
+      app.launchArguments = ["-ui-testing-reset-session", "-AppleLanguages", "(ru)", "-AppleLocale", "ru_RU"]
+    #endif
     app.launch()
     let continueButton = app.buttons["Продолжить с почтой"]
     guard continueButton.waitForExistence(timeout: 15) else {

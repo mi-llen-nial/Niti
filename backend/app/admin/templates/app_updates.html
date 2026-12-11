@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% block title %}Обновления iOS · Niti{% endblock %}
+{% block nav %}<nav><a href="/admin/announcements">Рассылка</a><form action="/admin/logout" method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="secondary" style="margin:0">Выйти</button></form></nav>{% endblock %}
+{% block content %}
+<h1>Обновления iOS</h1>
+{% for channel, label in channels.items() %}
+{% set policy = policies.get(channel) %}
+<h2>{{ label }}</h2>
+<form method="post" action="/admin/updates/{{ channel }}">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <input type="hidden" name="revision" value="{{ policy.revision if policy else 0 }}">
+  <label for="{{ channel }}-mode">Режим</label>
+  <select id="{{ channel }}-mode" name="mode">
+    {% for value, title in [('off', 'Выключено'), ('optional', 'Предложить обновить'), ('required', 'Требовать обновления')] %}
+    <option value="{{ value }}"{% if (policy.mode if policy else 'off') == value %} selected{% endif %}>{{ title }}</option>
+    {% endfor %}
+  </select>
+  <label for="{{ channel }}-version">Версия</label>
+  <input id="{{ channel }}-version" name="version" maxlength="17" placeholder="1.0.0" value="{{ policy.version if policy and policy.version else '' }}">
+  <label for="{{ channel }}-build">Номер сборки</label>
+  <input id="{{ channel }}-build" type="number" min="1" max="2147483647" name="build" value="{{ policy.build if policy and policy.build else '' }}">
+  {% if channel == 'testflight' %}
+  <label for="{{ channel }}-url">Ссылка приглашения в TestFlight (при наличии)</label>
+  <input id="{{ channel }}-url" name="url" type="url" value="{{ policy.url if policy and policy.url and policy.url.startswith('https://testflight.apple.com/join/') else '' }}">
+  <p class="meta">Для закрытой группы оставьте пустым. По кнопке тестировщик сможет открыть TestFlight через App Store.</p>
+  {% endif %}
+  <p class="meta">Включайте после того, как сборка станет доступна всем пользователям этого канала.</p>
+  <button>Сохранить для {{ label }}</button>
+</form>
+{% endfor %}
+{% endblock %}

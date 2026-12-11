@@ -13,6 +13,7 @@ from app.db.session import SessionLocal
 from app.integrations.email import DeliveryError
 from app.modules.auth.deps import valid_session
 from app.modules.auth.models import AuthSession, DeviceToken, OutboxJob, User
+from app.modules.product.notification_targets import route_payload
 
 _provider_token: str | None = None
 _provider_token_time = 0.0
@@ -33,24 +34,58 @@ def provider_token() -> str:
     return _provider_token
 
 
+PREFERENCE_PREFIXES = [
+    ("hint", "hints"),
+    ("comment", "comments"),
+    ("claim", "claims"),
+    ("chat", "chats"),
+    ("message", "chats"),
+    ("reward", "rewards"),
+    ("points", "rewards"),
+    ("rank", "rewards"),
+    ("badge", "rewards"),
+    ("moderation", "moderation"),
+    ("thanks", "thanks"),
+    ("district", "district_cases"),
+    ("announcement", "announcements"),
+]
+
+
+def provider_available(environment: str) -> bool:
+    if not settings.apns_enabled or environment not in settings.apns_environments:
+        return False
+    try:
+        provider_token()
+    except (OSError, ValueError, TypeError, jwt.PyJWTError):
+        return False
+    return True
+
+
 def preference_key(kind: str) -> str:
-    for prefix, category in [
-        ("hint", "hints"),
-        ("comment", "comments"),
-        ("claim", "claims"),
-        ("chat", "chats"),
-        ("message", "chats"),
-        ("reward", "rewards"),
-        ("points", "rewards"),
-        ("rank", "rewards"),
-        ("badge", "rewards"),
-        ("moderation", "moderation"),
-        ("thanks", "thanks"),
-        ("district", "district_cases"),
-    ]:
+    for prefix, category in PREFERENCE_PREFIXES:
         if kind.startswith(prefix):
             return category
     return "follows"
+
+
+PREFERENCE_DEFAULTS = {"district_cases": False, "announcements": False}
+
+
+def push_allowed(preferences: dict, kind: str) -> bool:
+    key = preference_key(kind)
+    return preferences.get(key, PREFERENCE_DEFAULTS.get(key, True))
+
+
+def alert_text(kind: str, title: str) -> str:
+    # Only the admin broadcast is expressly written for the lock screen.
+    if kind == "announcement":
+        return title
+    return {
+        "chat_message": "Новое сообщение",
+        "comment": "Новый ответ в обсуждении",
+        "claim": "Новый отклик на ваше объявление",
+        "hint": "Новая подсказка по вашему объявлению",
+    }.get(kind, "Новое уведомление")
 
 
 async def queue_push(db, user_id: UUID, notification_id: UUID) -> None:
@@ -60,11 +95,9 @@ async def queue_push(db, user_id: UUID, notification_id: UUID) -> None:
 
     user = await db.get(User, user_id)
     notification = await db.get(Notification, notification_id)
-    if not user or user.status != "active" or not notification:
+    if not user or user.status != "active" or not notification or notification.recipient_id != user_id:
         return
-    if (user.settings or {}).get("notification_preferences", {}).get(
-        preference_key(notification.type)
-    ) is False:
+    if not push_allowed((user.settings or {}).get("notification_preferences", {}), notification.type):
         return
     devices = (
         await db.scalars(
@@ -72,7 +105,7 @@ async def queue_push(db, user_id: UUID, notification_id: UUID) -> None:
                 DeviceToken.user_id == user_id,
                 DeviceToken.enabled.is_(True),
                 DeviceToken.topic == settings.apns_topic,
-                DeviceToken.environment == settings.apns_environment,
+                DeviceToken.environment.in_(settings.apns_environments),
             )
         )
     ).all()
@@ -116,12 +149,16 @@ async def process_push(job) -> None:
         user = await db.get(User, device.user_id)
         if not valid_session(session, user) or user.status != "active":
             return
-        if (user.settings or {}).get("notification_preferences", {}).get(
-            preference_key(notification.type)
-        ) is False:
+        from app.modules.product.activity import visible_notifications
+
+        visible = (await visible_notifications(db, user)).where(Notification.id == notification.id)
+        if await db.scalar(visible) is None:
             return
-        if device.topic != settings.apns_topic or device.environment != settings.apns_environment:
+        if not push_allowed((user.settings or {}).get("notification_preferences", {}), notification.type):
             return
+        if device.topic != settings.apns_topic or device.environment not in settings.apns_environments:
+            return
+        body = alert_text(notification.type, notification.title)
         token, device_id, environment, topic = device.token, device.id, device.environment, device.topic
     host = "https://api.sandbox.push.apple.com" if environment == "sandbox" else "https://api.push.apple.com"
     push_id = str(uuid5(NAMESPACE_URL, f"findudu:{job.reference_id}:{device_id}"))
@@ -137,8 +174,9 @@ async def process_push(job) -> None:
                 "apns-collapse-id": str(job.reference_id),
             },
             json={
-                "aps": {"alert": {"title": "Niti", "body": "Новое уведомление"}, "sound": "default"},
+                "aps": {"alert": {"title": "Niti", "body": body}, "sound": "default"},
                 "event_id": str(job.reference_id),
+                **route_payload(notification),
             },
         )
     if response.status_code == 200:

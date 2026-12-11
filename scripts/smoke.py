@@ -288,7 +288,7 @@ def run_scenario(server):
         check(len(cities) >= 1, "city_catalog_missing")
         city = cities[0]["id"]
         districts = flow.call("GET", f"/cities/{city}/districts")["items"]
-        check(len(districts) == 8, "district_catalog_count")
+        check(bool(districts) and all(d["city_id"] == city for d in districts), "district_catalog")
         district = districts[0]["id"]
         a = flow.login("A", city, district)
         b = flow.login("B", city, districts[1]["id"])

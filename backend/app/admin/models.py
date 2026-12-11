@@ -75,6 +75,16 @@ class AuditEntry(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
+class IOSUpdatePolicy(Base):
+    __tablename__ = "ios_update_policies"
+    channel: Mapped[str] = mapped_column(String(20), primary_key=True)
+    mode: Mapped[str] = mapped_column(String(10))
+    revision: Mapped[int] = mapped_column(Integer)
+    version: Mapped[str | None] = mapped_column(String(17))
+    build: Mapped[int | None] = mapped_column(Integer)
+    url: Mapped[str | None] = mapped_column(String(150))
+
+
 class CommunityTask(Base):
     __tablename__ = "community_review_tasks"
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)

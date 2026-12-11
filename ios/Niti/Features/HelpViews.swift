@@ -11,36 +11,54 @@ struct HintComposerView: View {
   @State private var key = UUID().uuidString
   @State private var sent: HintItem?
   @State private var share: SharedURL?
+
+  private var canSend: Bool {
+    let count = text.trimmingCharacters(in: .whitespacesAndNewlines).count
+    return count >= 5 && text.count <= 1500 && !busy
+  }
   var body: some View {
-    Form {
+    List {
+      Section { HelpContext(item: item).listRowSeparator(.hidden) }
       Section {
-        Picker("Источник", selection: $source) {
+        TextField("Что вы знаете?", text: $text, axis: .vertical).lineLimit(4...10)
+          .accessibilityIdentifier("hintTextField")
+        Picker("Откуда вы знаете?", selection: $source) {
           Text("Видел лично").tag("firsthand")
           Text("Живу или работаю рядом").tag("nearby")
           Text(
             ["meeting", "old_friends"].contains(item.category)
               ? "Знаю человека лично" : "Знаю обстоятельства"
           ).tag("personal")
-          Text("Видел пост или материалы").tag("elsewhere")
+          Text("Из публикации").tag("elsewhere")
         }
-        TextField("Подсказка", text: $text, axis: .vertical).lineLimit(5...12)
-          .accessibilityIdentifier("hintTextField")
-        Toggle("Передаю свои контакты или материалы", isOn: $ownContact)
+        Toggle("Прикладываю свои контакты или материалы", isOn: $ownContact)
       } footer: {
-        Text("Текст увидит автор дела. Не передавайте чужие контакты без согласия.")
-      }
+        Label(
+          "Подсказку увидит только автор. Указывайте только свои контакты.",
+          systemImage: "lock")
+      }.disabled(busy || sent != nil)
       if let error { ErrorNotice(message: error) }
-      Section {
-        Button("Отправить") { Task { await send(sharing: false) } }.disabled(
-          text.count < 5 || text.count > 1500 || busy)
-        Button("Отправить и поделиться") { Task { await send(sharing: true) } }.disabled(
-          text.count < 5 || text.count > 1500 || busy)
-      }
-    }.navigationTitle("Приватная подсказка").navigationBarTitleDisplayMode(.inline).toolbar {
-      ToolbarItem(placement: .cancellationAction) {
+      if sent != nil { Label("Подсказка отправлена", systemImage: "checkmark.circle") }
+    }
+    .insetListSeparators()
+    .fixedActionFooter {
+      VStack(spacing: 2) {
+        Button(sent == nil ? "Отправить подсказку" : "Готово") {
+          Task { await send(sharing: false) }
+        }
+        .buttonStyle(PrimaryButtonStyle()).disabled(!canSend)
+        .accessibilityIdentifier("sendHint")
+        Button(sent == nil ? "Отправить и поделиться ссылкой" : "Поделиться ссылкой") {
+          Task { await send(sharing: true) }
+        }.font(.subheadline).frame(minHeight: 44).disabled(!canSend)
+      }.padding(.horizontal, 18).padding(.vertical, 6).background(.bar)
+    }
+    .navigationTitle("Подсказка автору").navigationBarTitleDisplayMode(.inline).toolbar {
+      RoundToolbarItem(placement: .cancellationAction) {
         ToolbarIconButton(label: "Отмена") { dismiss() }
       }
     }
+
     .sheet(item: $share, onDismiss: { dismiss() }) { ShareSheet(url: $0.url) }
     .onChange(of: text) { _, _ in key = UUID().uuidString }
     .onChange(of: source) { _, _ in key = UUID().uuidString }
@@ -67,60 +85,264 @@ struct HintComposerView: View {
     } catch { self.error = userMessage(error) }
   }
 }
+
+private struct HelpContext: View {
+  let item: CaseItem
+  var body: some View {
+    VStack(alignment: .leading, spacing: 8) {
+      HStack(spacing: 9) {
+        Avatar(name: item.authorDisplayName, anonymous: item.isAnonymous == true, size: 28,
+               userID: item.author?.id, avatarVersion: item.author?.avatarVersion)
+        Text(item.authorDisplayName).font(.subheadline.weight(.semibold))
+      }
+      Text(item.story).font(.body).lineLimit(3)
+      Label(item.placeLabel, systemImage: "mappin")
+        .font(.footnote).foregroundStyle(.secondary)
+      ListingContext(item: item)
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .padding(14)
+    .background(Palette.surface, in: RoundedRectangle(cornerRadius: 16))
+    .accessibilityElement(children: .combine)
+  }
+}
+
 struct SharedURL: Identifiable {
   let url: URL
   var id: String { url.absoluteString }
 }
 
+struct ListingPreviewLink: View {
+  let listing: ListingPreview
+  var body: some View {
+    NavigationLink {
+      CaseDetailView(caseID: listing.id)
+    } label: {
+      HStack(spacing: 12) {
+        Image(systemName: listing.symbol)
+          .font(.system(size: NitiMetrics.secondaryIcon, weight: .medium))
+          .foregroundStyle(Palette.category(listing.category))
+          .frame(width: 30).accessibilityHidden(true)
+        VStack(alignment: .leading, spacing: 4) {
+          Text("\(listing.kind) · №\(String(listing.publicNumber))")
+            .font(.footnote).foregroundStyle(.secondary)
+          Text(listing.story).font(.subheadline.weight(.semibold))
+            .lineLimit(2).foregroundStyle(.primary)
+          if !listing.placeLabel.isEmpty {
+            Text(listing.placeLabel).font(.footnote).foregroundStyle(.secondary).lineLimit(2)
+          }
+        }.frame(maxWidth: .infinity, alignment: .leading)
+        Image(systemName: "chevron.forward").font(.footnote.weight(.semibold))
+          .foregroundStyle(.secondary).accessibilityHidden(true)
+      }
+      .multilineTextAlignment(.leading).padding(.horizontal, 12).padding(.vertical, 10)
+      .background(Palette.surface, in: RoundedRectangle(cornerRadius: 14))
+      .contentShape(Rectangle())
+    }.buttonStyle(.plain).accessibilityIdentifier("responseListing")
+  }
+}
+
+private struct ResponseListing: View {
+  let listing: ListingPreview?
+  let caseID: String
+  let number: Int?
+  let unavailable: Bool?
+  var body: some View {
+    if let listing {
+      ListingPreviewLink(listing: listing)
+    } else if unavailable == true {
+      Label(number.map { "Объявление №\($0) недоступно" } ?? "Объявление недоступно", systemImage: "eye.slash")
+        .font(.subheadline).foregroundStyle(.secondary)
+    } else {
+      NavigationLink {
+        CaseDetailView(caseID: caseID)
+      } label: {
+        Label(number.map { "Объявление №\($0)" } ?? "Объявление", systemImage: "doc.text")
+          .font(.subheadline.weight(.semibold)).frame(minHeight: 44)
+      }.buttonStyle(.plain)
+    }
+  }
+}
+
+private struct ResponseHeader<Actions: View>: View {
+  let name: String
+  let author: Author?
+  let subtitle: String
+  let createdAt: String?
+  let status: String
+  let positive: Bool
+  @ViewBuilder let actions: () -> Actions
+  @Environment(\.dynamicTypeSize) private var typeSize
+
+  var body: some View {
+    let metadata = typeSize.isAccessibilitySize
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+      : AnyLayout(HStackLayout(alignment: .center, spacing: 7))
+    HStack(alignment: .top, spacing: 10) {
+      Avatar(name: name, anonymous: author == nil && ["Автор объявления", "Участник", "Аноним"].contains(name),
+             size: 40, userID: author?.id, avatarVersion: author?.avatarVersion)
+      VStack(alignment: .leading, spacing: 5) {
+        metadata {
+          Text(name).font(.headline)
+          Text(DateText.relative(createdAt)).font(.footnote).foregroundStyle(.secondary)
+        }
+        metadata {
+          if name != subtitle { Text(subtitle).font(.footnote).foregroundStyle(.secondary) }
+          HStack(spacing: 4) {
+            if positive {
+              Image(systemName: "checkmark").font(.caption.weight(.bold)).accessibilityHidden(true)
+            }
+            Text(status)
+          }
+          .font(.footnote.weight(.semibold)).foregroundStyle(.primary)
+          .padding(.horizontal, 8).padding(.vertical, 3)
+          .background(positive ? Color.green.opacity(0.16) : Palette.surface, in: Capsule())
+        }
+      }.frame(maxWidth: .infinity, alignment: .leading)
+      actions()
+    }
+  }
+}
+
+struct ResponseAction: View {
+  let title: String
+  let symbol: String
+  var primary = true
+  var expanded = false
+  var body: some View {
+    HStack(spacing: 8) {
+      Image(systemName: symbol).font(.system(size: NitiMetrics.secondaryIcon, weight: .medium))
+        .accessibilityHidden(true)
+      Text(title).font(.subheadline.weight(.semibold)).multilineTextAlignment(.center)
+    }
+      .padding(.horizontal, 14).padding(.vertical, 7)
+      .frame(maxWidth: expanded ? .infinity : nil, minHeight: NitiMetrics.hit)
+      .foregroundStyle(primary ? Palette.onActionInk : Color.primary)
+      .background(primary ? Palette.actionInk : Palette.surface, in: Capsule())
+      .contentShape(Capsule())
+  }
+}
+
+private extension View {
+  func responseRow() -> some View {
+    frame(maxWidth: .infinity, alignment: .leading)
+      .padding(.vertical, 16)
+      .overlay(alignment: .bottom) { Divider() }
+  }
+}
+
+private struct ResponseList<Rows: View>: View {
+  let loading: Bool
+  let empty: Bool
+  let error: String?
+  let emptyTitle: String
+  let emptySymbol: String
+  let retry: () -> Void
+  @ViewBuilder let rows: () -> Rows
+  var body: some View {
+    ScrollView {
+      LazyVStack(alignment: .leading, spacing: 0) {
+        if loading && empty {
+          ProgressView().frame(maxWidth: .infinity).padding(.vertical, 18)
+        }
+        if let error { ErrorNotice(message: error, retry: retry) }
+        rows()
+      }.padding(.horizontal, NitiMetrics.gutter)
+    }
+    .emptyState(!loading && empty && error == nil, title: emptyTitle, symbol: emptySymbol)
+    .background(Palette.background)
+  }
+}
+
+@MainActor @Observable final class ResponseListModel<Item: Identifiable & Codable & Sendable> {
+  private(set) var items: [Item] = []
+  private(set) var cursor: String?
+  private(set) var loading = true
+  var error: String?
+  private var revision = 0
+
+  func load(more: Bool, using fetch: (String?) async throws -> Page<Item>) async {
+    if more && (loading || cursor == nil) { return }
+    revision += 1
+    let request = revision
+    let startingCursor = more ? cursor : nil
+    let visibleCount = more ? 0 : items.count
+    loading = true
+    defer { if request == revision { loading = false } }
+    do {
+      let page = try await Page<Item>.collect(
+        after: startingCursor, while: { count, _ in count < visibleCount }, fetch)
+      guard request == revision, !Task.isCancelled else { return }
+      if more {
+        var ids = Set(items.map(\.id))
+        items.append(contentsOf: page.items.filter { ids.insert($0.id).inserted })
+      } else {
+        items = page.items
+      }
+      cursor = page.nextCursor
+      error = nil
+    } catch {
+      guard request == revision, !Task.isCancelled else { return }
+      if let failure = error as? APIError, [401, 403, 404, 410].contains(failure.status) {
+        items = []
+        cursor = nil
+      }
+      self.error = userMessage(error)
+    }
+  }
+}
+
 struct HintsView: View {
   var caseID: String?
-  @State private var items: [HintItem] = []
-  @State private var cursor: String?
-  @State private var loading = true
-  @State private var error: String?
+  var focusID: String?
+  @State private var updating = Set<String>()
+  @State private var model = ResponseListModel<HintItem>()
   @State private var report: ItemTarget?
   @State private var editing: HintItem?
   var body: some View {
-    List {
-      if loading { ProgressView() }
-      if let error { ErrorNotice(message: error) { Task { await load() } } }
-      if !loading && items.isEmpty { EmptyNotice(title: "Подсказок пока нет", symbol: "lightbulb") }
-      ForEach(items) { hint in
-        VStack(alignment: .leading, spacing: 10) {
-          HStack {
-            Text(hint.helper?.username ?? "Подсказка").font(.subheadline.weight(.semibold))
-            Spacer()
-            Text(hint.displayStatus).font(.caption).foregroundStyle(
-              hint.reviewStatus == "helpful" ? .green : .secondary)
-          }
-          Text(hint.body).textSelection(.enabled)
-          Text(DateText.relative(hint.createdAt)).font(.caption).foregroundStyle(.secondary)
-          if caseID != nil && hint.reviewStatus == "unreviewed" {
-            HStack {
-              Button("Полезная") { Task { await review(hint, helpful: true) } }
-              Spacer()
-              Button("Не помогла") { Task { await review(hint, helpful: false) } }.foregroundStyle(
-                .secondary)
-            }.buttonStyle(.borderless)
-          }
-          if caseID == nil {
-            if let points = hint.awardedPoints, points > 0 {
-              Text("\(points) баллов").font(.caption).foregroundStyle(Palette.accent)
+    ResponseList(loading: model.loading, empty: model.items.isEmpty, error: model.error,
+                 emptyTitle: "Подсказок пока нет", emptySymbol: "lightbulb",
+                 retry: { Task { await load() } }) {
+      ForEach(model.items) { hint in
+        let mine = hint.isMine ?? (caseID == nil)
+        VStack(alignment: .leading, spacing: 13) {
+          ResponseHeader(
+            name: mine ? hint.listing?.authorDisplayName ?? "Автор объявления" : hint.helper?.username ?? "Участник",
+            author: mine ? nil : hint.helper, subtitle: mine ? "Автор объявления" : "Подсказка",
+            createdAt: hint.createdAt, status: hint.displayStatus,
+            positive: hint.reviewStatus == "helpful"
+          ) {
+            if !mine {
+              Menu {
+                Button("Пожаловаться", systemImage: "flag") { report = ItemTarget(id: hint.id, type: "hint") }
+              } label: {
+                Image(systemName: "ellipsis").font(.system(size: NitiMetrics.secondaryIcon, weight: .semibold))
+                  .frame(width: NitiMetrics.hit, height: NitiMetrics.hit).contentShape(Rectangle())
+              }.accessibilityLabel("Действия с подсказкой")
             }
-            if hint.isMine == true && hint.reviewStatus == "unreviewed" {
-              Button("Изменить") { editing = hint }.buttonStyle(.borderless)
-            }
-            NavigationLink("Открыть дело") { CaseDetailView(caseID: hint.caseId) }.font(
-              .subheadline)
           }
-          Button("Пожаловаться") { report = ItemTarget(id: hint.id, type: "hint") }.font(.caption)
-            .foregroundStyle(.secondary)
-        }.padding(.vertical, 6)
+          if !hint.body.isEmpty { Text(hint.body).font(.body).textSelection(.enabled) }
+          ResponseListing(listing: hint.listing, caseID: hint.caseId, number: hint.caseNumber, unavailable: hint.listingUnavailable)
+          if mine, let awarded = hint.awardedPoints, awarded > 0 {
+            Label("+\(awarded) баллов", systemImage: "seal").font(.caption.weight(.semibold))
+          }
+          if hint.status != "removed" && hint.reviewStatus == "unreviewed" {
+            if mine {
+              Button { editing = hint } label: {
+                ResponseAction(title: "Изменить подсказку", symbol: "pencil", primary: false)
+              }
+            } else {
+              ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) { reviewButtons(hint) }
+                VStack(alignment: .leading, spacing: 8) { reviewButtons(hint) }
+              }
+            }
+          }
+        }.buttonStyle(.plain).responseRow().disabled(updating.contains(hint.id))
       }
-      if cursor != nil {
-        Button("Показать еще") { Task { await load(more: true) } }.disabled(loading)
-      }
-    }.listStyle(.plain).navigationTitle(caseID == nil ? "Мои подсказки" : "Подсказки")
+      if model.cursor != nil { LoadMoreButton(loading: model.loading) { await load(more: true) } }
+    }
+    .navigationTitle(focusID != nil ? "Подсказка" : caseID == nil ? "Мои подсказки" : "Подсказки")
       .navigationBarTitleDisplayMode(.inline).task { await load() }.refreshable { await load() }
       .sheet(item: $report) { target in
         NavigationStack { ReportView(target: target.type, targetID: target.id) }
@@ -130,57 +352,72 @@ struct HintsView: View {
         content: { hint in NavigationStack { HintEditView(hint: hint) } })
   }
   @MainActor private func load(more: Bool = false) async {
-    loading = true
-    defer { loading = false }
-    do {
-      let page = try await ProductRepository().hints(caseID: caseID, cursor: more ? cursor : nil)
-      if more {
-        items += page.items.filter { new in !items.contains(where: { $0.id == new.id }) }
-      } else {
-        items = page.items
-      }
-      cursor = page.nextCursor
-      error = nil
-    } catch { self.error = userMessage(error) }
+    await model.load(more: more) { cursor in
+      try await ProductRepository().hints(caseID: caseID, cursor: cursor, focusID: focusID)
+    }
+  }
+  @ViewBuilder private func reviewButtons(_ hint: HintItem) -> some View {
+    Button { Task { await review(hint, helpful: true) } } label: {
+      ResponseAction(title: "Полезная", symbol: "hand.thumbsup")
+    }
+    Button { Task { await review(hint, helpful: false) } } label: {
+      ResponseAction(title: "Не помогла", symbol: "hand.thumbsdown", primary: false)
+    }
   }
   @MainActor private func review(_ hint: HintItem, helpful: Bool) async {
+    guard updating.insert(hint.id).inserted else { return }
+    defer { updating.remove(hint.id) }
     do {
       try await ProductRepository().reviewHint(hint, helpful: helpful)
       await load()
-    } catch { self.error = userMessage(error) }
+    } catch { model.error = userMessage(error) }
   }
 }
+
 struct HintEditView: View {
   let hint: HintItem
   @Environment(\.dismiss) private var dismiss
-  @State private var text = ""
+  @State private var text: String
   @State private var ownContact = false
   @State private var busy = false
   @State private var error: String?
+  init(hint: HintItem) {
+    self.hint = hint
+    _text = State(initialValue: hint.body)
+  }
   var body: some View {
     Form {
-      TextField("Подсказка", text: $text, axis: .vertical).lineLimit(5...12)
-      Toggle("Передаю свои контакты или материалы", isOn: $ownContact)
+      Section {
+        TextField("Текст подсказки", text: $text, axis: .vertical).lineLimit(4...12)
+        Toggle("Прикладываю свои контакты или материалы", isOn: $ownContact)
+      } footer: {
+        Label("Изменения увидит автор объявления.", systemImage: "lock")
+      }
       if let error { ErrorNotice(message: error) }
-      Button("Сохранить") {
-        Task {
-          busy = true
-          defer { busy = false }
-          do {
-            try await ProductRepository().editHint(hint, text: text, ownContact: ownContact)
-            dismiss()
-          } catch { self.error = userMessage(error) }
-        }
-      }.disabled(busy || text.count < 5 || text.count > 1500)
-    }.navigationTitle("Подсказка").navigationBarTitleDisplayMode(.inline)
+    }.navigationTitle("Изменить подсказку").navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
+        RoundToolbarItem(placement: .cancellationAction) {
           ToolbarIconButton(label: "Отмена") { dismiss() }
         }
+        RoundToolbarItem(placement: .confirmationAction) {
+          ToolbarIconButton(label: "Сохранить", symbol: "checkmark") { Task { await save() } }
+            .disabled(
+              busy || text.trimmingCharacters(in: .whitespacesAndNewlines).count < 5
+                || text.count > 1500)
+        }
       }
-      .onAppear { text = hint.body }
+  }
+  @MainActor private func save() async {
+    guard !busy else { return }
+    busy = true
+    defer { busy = false }
+    do {
+      try await ProductRepository().editHint(hint, text: text, ownContact: ownContact)
+      dismiss()
+    } catch { self.error = userMessage(error) }
   }
 }
+
 struct ItemTarget: Identifiable {
   let id: String
   let type: String
@@ -197,40 +434,59 @@ struct ClaimComposerView: View {
   @State private var key = UUID().uuidString
   @State private var busy = false
   @State private var error: String?
+
+  private var hasQuestion: Bool { !(item.question ?? "").isEmpty }
   var body: some View {
-    Form {
+    List {
+      Section { HelpContext(item: item).listRowSeparator(.hidden) }
       if let question = item.question, !question.isEmpty {
-        Section(question) {
-          TextField("Ответ", text: $answer).onChange(of: answer) { _, _ in
+        Section {
+          Text(question).font(.headline)
+          TextField("Ваш ответ", text: $answer).onChange(of: answer) { _, _ in
             proof = nil
             key = UUID().uuidString
-          }
+          }.accessibilityIdentifier("claimAnswer")
+        } header: {
+          Text("Вопрос автора")
         }
       }
-      Section { TextField("Контекст для автора", text: $context, axis: .vertical).lineLimit(3...7) }
+      Section {
+        TextField("Сообщение автору (необязательно)", text: $context, axis: .vertical)
+          .lineLimit(3...7).accessibilityIdentifier("claimNote")
+      }
       Section {
         if ["meeting", "old_friends"].contains(item.category) {
-          Picker("Контакт", selection: $contact) {
+          Picker("Общение с автором", selection: $contact) {
             Text("Хочу связаться").tag(true)
-            Text("Это я, но не хочу контакта").tag(false)
+            Text("Это я, но не хочу общаться").tag(false)
           }.pickerStyle(.inline)
         } else {
-          Toggle("Согласен открыть чат с автором", isOn: $contact)
+          Toggle("Разрешить чат с автором", isOn: $contact)
         }
       } footer: {
         Text(
           contact
-            ? "Чат откроется, когда автор примет отклик и согласится на общение."
-            : "Ваш профиль останется скрыт. Дело завершает автор.")
+            ? "Чат откроется по взаимному согласию."
+            : "Автор получит отклик. Ваш профиль останется скрыт.")
       }
       if let error { ErrorNotice(message: error) }
-      Button("Отправить отклик") { Task { await submit() } }.disabled(
-        busy || context.count > 500 || (item.question != nil && answer.isEmpty))
-    }.navigationTitle("Отклик").navigationBarTitleDisplayMode(.inline).toolbar {
-      ToolbarItem(placement: .cancellationAction) {
+    }
+    .insetListSeparators()
+    .fixedActionFooter {
+      Button("Отправить отклик") { Task { await submit() } }
+        .buttonStyle(PrimaryButtonStyle()).disabled(
+          busy || context.count > 500
+            || (hasQuestion && answer.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        )
+        .padding(.horizontal, 18).padding(.vertical, 8).background(.bar).accessibilityIdentifier(
+          "sendClaim")
+    }
+    .navigationTitle("Отклик").navigationBarTitleDisplayMode(.inline).toolbar {
+      RoundToolbarItem(placement: .cancellationAction) {
         ToolbarIconButton(label: "Отмена") { dismiss() }
       }
     }
+
     .onChange(of: context) { _, _ in key = UUID().uuidString }
     .onChange(of: contact) { _, _ in key = UUID().uuidString }
   }
@@ -239,7 +495,7 @@ struct ClaimComposerView: View {
     error = nil
     defer { busy = false }
     do {
-      if item.question != nil && proof == nil {
+      if hasQuestion && proof == nil {
         proof = try await ProductRepository().checkAnswer(caseID: item.id, answer: answer).text(
           "proof")
       }
@@ -251,93 +507,130 @@ struct ClaimComposerView: View {
   }
 }
 
+private struct ClaimListAction {
+  enum Kind { case reject, withdraw, block }
+  let claim: ClaimItem
+  let action: Kind
+  var title: String {
+    switch action {
+    case .reject: "Отклонить отклик"
+    case .withdraw: "Отозвать отклик"
+    case .block: "Заблокировать пользователя"
+    }
+  }
+}
 struct ClaimsView: View {
+  @State private var openedChat: String?
+  @State private var pendingAction: ClaimListAction?
   var caseID: String?
-  @State private var items: [ClaimItem] = []
-  @State private var cursor: String?
-  @State private var loading = true
-  @State private var error: String?
+  var focusID: String?
+  @State private var updating = Set<String>()
+  @State private var model = ResponseListModel<ClaimItem>()
   @State private var report: ItemTarget?
   var body: some View {
-    List {
-      if loading { ProgressView() }
-      if let error { ErrorNotice(message: error) { Task { await load() } } }
-      if !loading && items.isEmpty {
-        EmptyNotice(title: "Откликов пока нет", symbol: "person.crop.circle")
-      }
-      ForEach(items) { claim in
-        VStack(alignment: .leading, spacing: 12) {
-          HStack {
-            Text(claim.claimant?.username ?? "Отклик").font(.headline)
-            Spacer()
-            Text(claimStatus(claim.status)).font(.caption).foregroundStyle(.secondary)
-          }
-          if let context = claim.context, !context.isEmpty { Text(context).font(.subheadline) }
+    ResponseList(loading: model.loading, empty: model.items.isEmpty, error: model.error,
+                 emptyTitle: "Откликов пока нет", emptySymbol: "bubble.left",
+                 retry: { Task { await load() } }) {
+      ForEach(model.items) { claim in
+        let mine = claim.isMine ?? (caseID == nil)
+        VStack(alignment: .leading, spacing: 13) {
+          ResponseHeader(
+            name: mine ? claim.listing?.authorDisplayName ?? "Автор объявления" : claim.claimant?.username ?? "Участник",
+            author: mine ? nil : claim.claimant, subtitle: mine ? "Автор объявления" : "Отклик",
+            createdAt: claim.createdAt, status: claimStatus(claim.status),
+            positive: claim.status == "accepted"
+          ) { claimMenu(claim) }
+          if let context = claim.context, !context.isEmpty { Text(context).font(.body).textSelection(.enabled) }
+          ResponseListing(listing: claim.listing, caseID: claim.caseId, number: claim.caseNumber, unavailable: claim.listingUnavailable)
           if let reason = claim.invalidationReason {
-            Text(reason == "question_changed" ? "Вопрос изменен" : "Дело завершено")
-              .font(.caption).foregroundStyle(.secondary)
+            Text(reason == "question_changed" ? "Вопрос автора изменился" : "Поиск завершен")
+              .font(.footnote).foregroundStyle(.secondary)
           }
-          Text(claim.checkStatus == "passed" ? "Ответ совпал" : "Без проверочного вопроса").font(
-            .caption
-          ).foregroundStyle(.secondary)
+          if claim.checkStatus == "passed" {
+            Label("Ответ совпал", systemImage: "checkmark.seal").font(.footnote).foregroundStyle(.secondary)
+          }
           if claim.desiredContact == false {
-            Text("Без контакта").font(.subheadline).foregroundStyle(.secondary)
+            Label("Без обмена контактами", systemImage: "lock").font(.footnote).foregroundStyle(.secondary)
           }
-          if claim.status == "pending" && caseID != nil {
-            Button(claim.desiredContact == true ? "Принять и открыть чат" : "Принять") {
-              Task { await action(claim, "accept", grant: claim.desiredContact == true) }
-            }.buttonStyle(.borderless)
-            Button("Отклонить", role: .destructive) { Task { await action(claim, "reject") } }
-              .buttonStyle(.borderless)
-          }
-          if claim.status == "accepted", claim.ownerConsent == "unknown", caseID != nil,
-            claim.desiredContact == true
-          {
-            Button("Открыть чат") {
-              Task {
-                do {
-                  try await ProductRepository().consent(claim, status: "granted")
-                  await load()
-                } catch { self.error = userMessage(error) }
-              }
+          if claim.status == "pending" && !mine {
+            ViewThatFits(in: .horizontal) {
+              HStack(spacing: 8) { decisionButtons(claim) }
+              VStack(alignment: .leading, spacing: 8) { decisionButtons(claim) }
+            }
+          } else if let chat = claim.chatId {
+            NavigationLink {
+              ChatView(chatID: chat, contextID: chat)
+            } label: {
+              ResponseAction(title: "Открыть чат", symbol: "bubble.left.and.bubble.right")
+            }.accessibilityIdentifier("responseChat")
+          } else if !mine && claim.status == "accepted" && claim.ownerConsent == "unknown" && claim.desiredContact == true {
+            Button { Task { await openContact(claim) } } label: {
+              ResponseAction(title: "Открыть чат", symbol: "bubble.left.and.bubble.right")
             }
           }
-          if let chat = claim.chatId { NavigationLink("Открыть чат") { ChatView(chatID: chat) } }
-          if claim.status == "accepted" && caseID != nil {
-            Button("Отклонить отклик", role: .destructive) {
-              Task { await action(claim, "reject") }
-            }.buttonStyle(.borderless)
-          }
-          if caseID == nil {
-            NavigationLink("Открыть дело") { CaseDetailView(caseID: claim.caseId) }
-            if ["pending", "accepted"].contains(claim.status) {
-              Button("Отозвать отклик", role: .destructive) {
-                Task { await action(claim, "withdraw") }
-              }.buttonStyle(.borderless)
-            }
-          }
-          HStack {
-            Button("Пожаловаться") { report = ItemTarget(id: claim.id, type: "claim") }
-            Spacer()
-            Button("Заблокировать", role: .destructive) {
-              Task {
-                do {
-                  try await ProductRepository().blockClaim(claim.id)
-                  await load()
-                } catch { self.error = userMessage(error) }
-              }
-            }
-          }.font(.caption).buttonStyle(.borderless)
-        }.padding(.vertical, 8)
+        }.buttonStyle(.plain).responseRow().disabled(updating.contains(claim.id))
       }
-      if cursor != nil {
-        Button("Показать еще") { Task { await load(more: true) } }.disabled(loading)
-      }
-    }.listStyle(.plain).navigationTitle(caseID == nil ? "Мои отклики" : "Отклики")
+      if model.cursor != nil { LoadMoreButton(loading: model.loading) { await load(more: true) } }
+    }.navigationTitle(focusID != nil ? "Отклик" : caseID == nil ? "Мои отклики" : "Отклики")
       .navigationBarTitleDisplayMode(.inline).task { await load() }.refreshable { await load() }
+      .navigationDestination(item: $openedChat) { chat in ChatView(chatID: chat, contextID: chat) }
+      .confirmationDialog(
+        (pendingAction?.title ?? "") + "?",
+        isPresented: Binding(
+          get: { pendingAction != nil }, set: { if !$0 { pendingAction = nil } }
+        ), titleVisibility: .visible, presenting: pendingAction
+      ) { selection in
+        Button(selection.title, role: .destructive) { Task { await confirm(selection) } }
+        Button("Отмена", role: .cancel) {}
+      }
       .sheet(item: $report) { target in
         NavigationStack { ReportView(target: target.type, targetID: target.id) }
       }
+  }
+  @ViewBuilder private func decisionButtons(_ claim: ClaimItem) -> some View {
+    Button {
+      Task { await action(claim, "accept", grant: claim.desiredContact == true) }
+    } label: {
+      ResponseAction(title: claim.desiredContact == true ? "Принять и открыть чат" : "Принять отклик",
+                     symbol: "checkmark")
+    }
+    Button {
+      pendingAction = ClaimListAction(claim: claim, action: .reject)
+    } label: {
+      ResponseAction(title: "Отклонить", symbol: "xmark", primary: false)
+    }
+  }
+  private func claimMenu(_ claim: ClaimItem) -> some View {
+    let mine = claim.isMine ?? (caseID == nil)
+    return Menu {
+      if !mine && claim.status == "accepted" {
+        Button("Отклонить отклик", role: .destructive) {
+          pendingAction = ClaimListAction(claim: claim, action: .reject)
+        }
+      }
+      if mine && ["pending", "accepted"].contains(claim.status) {
+        Button("Отозвать отклик", role: .destructive) {
+          pendingAction = ClaimListAction(claim: claim, action: .withdraw)
+        }
+      }
+      if !mine { Button("Пожаловаться") { report = ItemTarget(id: claim.id, type: "claim") } }
+      Button("Заблокировать", role: .destructive) {
+        pendingAction = ClaimListAction(claim: claim, action: .block)
+      }
+    } label: {
+      Image(systemName: "ellipsis").font(.system(size: NitiMetrics.secondaryIcon, weight: .semibold))
+                  .frame(width: NitiMetrics.hit, height: NitiMetrics.hit).contentShape(Rectangle()).foregroundStyle(.secondary)
+    }.accessibilityLabel("Действия с откликом")
+  }
+  @MainActor private func confirm(_ selection: ClaimListAction) async {
+    if selection.action == .block {
+      do {
+        try await ProductRepository().blockClaim(selection.claim.id)
+        await load()
+      } catch { model.error = userMessage(error) }
+    } else {
+      await action(selection.claim, selection.action == .reject ? "reject" : "withdraw")
+    }
   }
   private func claimStatus(_ value: String) -> String {
     switch value {
@@ -350,24 +643,27 @@ struct ClaimsView: View {
     }
   }
   @MainActor private func load(more: Bool = false) async {
-    loading = true
-    defer { loading = false }
+    await model.load(more: more) { cursor in
+      try await ProductRepository().claims(caseID: caseID, cursor: cursor, focusID: focusID)
+    }
+  }
+  @MainActor private func openContact(_ claim: ClaimItem) async {
+    guard updating.insert(claim.id).inserted else { return }
+    defer { updating.remove(claim.id) }
     do {
-      let page = try await ProductRepository().claims(caseID: caseID, cursor: more ? cursor : nil)
-      if more {
-        items += page.items.filter { new in !items.contains(where: { $0.id == new.id }) }
-      } else {
-        items = page.items
-      }
-      cursor = page.nextCursor
-      error = nil
-    } catch { self.error = userMessage(error) }
+      let updated = try await ProductRepository().consent(claim, status: "granted")
+      openedChat = updated.chatId
+      await load()
+    } catch { model.error = userMessage(error) }
   }
   @MainActor private func action(_ claim: ClaimItem, _ name: String, grant: Bool = false) async {
+    guard updating.insert(claim.id).inserted else { return }
+    defer { updating.remove(claim.id) }
     do {
-      try await ProductRepository().claimAction(claim, action: name, grant: grant)
+      let updated = try await ProductRepository().claimAction(claim, action: name, grant: grant)
+      if grant { openedChat = updated.chatId }
       await load()
-    } catch { self.error = userMessage(error) }
+    } catch { model.error = userMessage(error) }
   }
 }
 
@@ -383,50 +679,83 @@ struct ResolutionComposerView: View {
   @State private var error: String?
   @State private var busy = false
   @State private var key = UUID().uuidString
+
+  @Environment(\.dynamicTypeSize) private var typeSize
   var body: some View {
-    Form {
-      Section {
-        Toggle("Результат получен вне приложения", isOn: $external)
-        if ["meeting", "old_friends"].contains(item.category) {
-          Picker("Результат", selection: $outcome) {
-            Text("Найден, контакт состоялся").tag("found_contact")
-            Text("Найден, без контакта").tag("found_no_contact")
+    GeometryReader { geometry in
+      let showsReturnArtwork =
+        item.category == "lost" && geometry.size.height >= 575 && !typeSize.isAccessibilitySize
+      Form {
+        if showsReturnArtwork {
+          VStack(spacing: 8) {
+            Text(item.lostKind == "pet" ? "Возврат питомца" : "Возврат находки")
+              .font(.title.bold()).multilineTextAlignment(.center).accessibilityAddTraits(.isHeader)
+            CollectionArtwork(
+              name: item.lostKind == "pet" ? "CollectionCollar" : "CollectionKeys",
+              height: min(225, geometry.size.height * 0.30))
           }
-        } else {
-          Text(item.category == "witnesses" ? "Нужная информация получена" : "Возврат состоялся")
+          .frame(maxWidth: .infinity).padding(.vertical, 6)
+          .listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
         }
-      }
-      if !external {
         Section {
-          Picker("Принятый отклик", selection: $claimID) {
-            Text("Без отклика").tag("")
-            ForEach(claims.filter { $0.status == "accepted" }) {
-              Text(
-                $0.claimant?.username
-                  ?? ($0.desiredContact == false ? "Отклик без контакта" : "Принятый отклик")
-              ).tag($0.id)
+          if ["meeting", "old_friends"].contains(item.category) {
+            Picker("Человек найден", selection: $outcome) {
+              Text("Мы связались").tag("found_contact")
+              Text("Без общения").tag("found_no_contact")
             }
+          } else if item.category == "lost" {
+            Label(
+              item.lostKind == "pet" ? "Питомец вернулся домой" : "Находка у владельца",
+              systemImage: "checkmark.circle")
+          } else {
+            Label("Информация получена", systemImage: "checkmark.circle")
           }
-          Picker("Основная подсказка", selection: $hintID) {
-            Text("Без награды помощнику").tag("")
-            ForEach(hints.filter { $0.reviewStatus == "helpful" }) {
-              Text($0.helper?.username ?? String($0.body.prefix(40))).tag($0.id)
+          Toggle("Удалось найти вне Niti", isOn: $external).accessibilityIdentifier(
+            "externalResult")
+        }
+        if !external {
+          Section {
+            Picker("Отклик", selection: $claimID) {
+              Text("Не выбран").tag("")
+              ForEach(claims.filter { $0.status == "accepted" }) { claim in
+                let title = claim.claimant?.username ?? claim.context.flatMap { $0.isEmpty ? nil : String($0.prefix(48)) }
+                Text(title ?? ["Отклик", DateText.relative(claim.createdAt)].filter { !$0.isEmpty }.joined(separator: " · ")).tag(claim.id)
+              }
+            }
+            Picker("Подсказка", selection: $hintID) {
+              Text("Без подсказки").tag("")
+              ForEach(hints.filter { $0.reviewStatus == "helpful" }) {
+                Text($0.helper?.username ?? String($0.body.prefix(40))).tag($0.id)
+              }
+            }
+          } header: {
+            Text("Кто помог")
+          } footer: {
+            if item.category == "lost" {
+              Text("Выберите принятый отклик. Участник получит просьбу подтвердить возврат.")
+            } else if item.category != "witnesses" {
+              Text("Чтобы завершить поиск, выберите принятый отклик.")
             }
           }
         }
-      }
-      if item.category == "lost" && !external {
-        Text("Возврат также подтвердит второй участник.").font(.footnote).foregroundStyle(
-          .secondary)
-      }
-      if let error { ErrorNotice(message: error) }
-      Button("Подтвердить результат") { Task { await submit() } }.disabled(
-        busy || (!external && item.category != "witnesses" && claimID.isEmpty))
-    }.navigationTitle("Результат дела").navigationBarTitleDisplayMode(.inline).toolbar {
-      ToolbarItem(placement: .cancellationAction) {
+        if let error { ErrorNotice(message: error) }
+      }.navigationTitle(
+        showsReturnArtwork ? "" : item.category == "lost" ? "Подтверждение возврата" : "Завершить поиск")
+    }
+    .fixedActionFooter {
+      Button("Подтвердить результат") { Task { await submit() } }
+        .buttonStyle(PrimaryButtonStyle())
+        .disabled(busy || (!external && item.category != "witnesses" && claimID.isEmpty))
+        .padding(.horizontal, 18).padding(.vertical, 8).background(.bar)
+        .accessibilityIdentifier("submitResolution")
+    }
+    .navigationBarTitleDisplayMode(.inline)
+    .toolbar {
+      RoundToolbarItem(placement: .cancellationAction) {
         ToolbarIconButton(label: "Отмена") { dismiss() }
       }
     }
+
     .onChange(of: external) { _, _ in key = UUID().uuidString }
     .onChange(of: outcome) { _, _ in key = UUID().uuidString }
     .onChange(of: claimID) { _, _ in key = UUID().uuidString }
@@ -437,12 +766,17 @@ struct ResolutionComposerView: View {
         outcome = item.lostKind == "pet" ? "pet_returned" : "item_returned"
       }
       do {
-        hints = try await ProductRepository().allHints(caseID: item.id)
-        claims = try await ProductRepository().allClaims(caseID: item.id)
+        let repository = ProductRepository()
+        async let loadedHints = repository.allHints(caseID: item.id)
+        async let loadedClaims = repository.allClaims(caseID: item.id)
+        (hints, claims) = try await (loadedHints, loadedClaims)
+        let accepted = claims.filter { $0.status == "accepted" }
+        if accepted.count == 1 { claimID = accepted[0].id }
       } catch { self.error = userMessage(error) }
     }
   }
   @MainActor private func submit() async {
+    guard !busy else { return }
     busy = true
     defer { busy = false }
     do {
@@ -462,39 +796,74 @@ struct ResolutionComposerView: View {
 struct ThanksComposerView: View {
   let item: CaseItem
   @Environment(\.dismiss) private var dismiss
-  @State private var hints: [HintItem] = []
+  @State private var helpers: [ThanksRecipient] = []
   @State private var helper = ""
   @State private var text = ""
   @State private var error: String?
+  @State private var loading = true
   @State private var busy = false
+  @State private var submissionKey = UUID().uuidString
+  private var selectedRecipient: ThanksRecipient? { helpers.first { $0.id == helper } }
+  private var trimmedText: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
+  private var validText: Bool { !trimmedText.isEmpty && trimmedText.unicodeScalars.count <= 500 }
+
   var body: some View {
     Form {
-      Picker("Помощник", selection: $helper) {
-        Text("Выбрать").tag("")
-        ForEach(hints.filter { $0.reviewStatus == "helpful" }) {
-          if let author = $0.helper { Text(author.username).tag(author.id) }
+      if loading {
+        ProgressView().frame(maxWidth: .infinity)
+      } else if !helpers.isEmpty {
+        Section {
+          Picker("Кому", selection: $helper) {
+            Text("Выбрать помощника").tag("")
+            ForEach(helpers) { Text($0.name).tag($0.id) }
+          }
+          TextField("За что вы хотите поблагодарить?", text: $text, axis: .vertical)
+            .lineLimit(4...8).accessibilityIdentifier("thanksText")
+        } footer: {
+          Text("Благодарность появится в профиле, если помощник согласится.")
         }
+        .disabled(busy)
       }
-      TextField("Благодарность", text: $text, axis: .vertical).lineLimit(4...8)
-      if let error { ErrorNotice(message: error) }
-      Button("Отправить на согласование") {
-        Task {
-          busy = true
-          defer { busy = false }
-          do {
-            try await ProductRepository().thank(caseID: item.id, to: helper, text: text)
-            dismiss()
-          } catch { self.error = userMessage(error) }
-        }
-      }.disabled(helper.isEmpty || text.isEmpty || text.count > 500 || busy)
-    }.navigationTitle("Благодарность").navigationBarTitleDisplayMode(.inline).toolbar {
-      ToolbarItem(placement: .cancellationAction) {
-        ToolbarIconButton(label: "Отмена") { dismiss() }
-      }
-    }.task {
-      do { hints = try await ProductRepository().allHints(caseID: item.id) } catch {
-        self.error = userMessage(error)
-      }
+      if let error { ErrorNotice(message: error) { Task { await load() } } }
     }
+    .emptyState(!loading && helpers.isEmpty && error == nil,
+                title: "Пока некому отправить благодарность", symbol: "heart")
+    .navigationTitle("Поблагодарить").navigationBarTitleDisplayMode(.inline)
+      .fixedActionFooter {
+        if !helpers.isEmpty {
+          Button("Отправить помощнику") { Task { await send() } }
+            .buttonStyle(PrimaryButtonStyle())
+            .disabled(selectedRecipient == nil || !validText || busy)
+            .padding(.horizontal, 18).padding(.vertical, 8).background(.bar)
+        }
+      }
+      .toolbar {
+        RoundToolbarItem(placement: .cancellationAction) {
+          ToolbarIconButton(label: "Отмена") { dismiss() }
+        }
+      }
+      .task { await load() }
+      .onChange(of: trimmedText) { submissionKey = UUID().uuidString }
+      .onChange(of: helper) { submissionKey = UUID().uuidString }
+  }
+  @MainActor private func load() async {
+    loading = true
+    defer { loading = false }
+    do {
+      helpers = try await ProductRepository().thanksRecipients(caseID: item.id)
+      if selectedRecipient == nil {
+        helper = helpers.count == 1 ? helpers[0].id : ""
+      }
+      error = nil
+    } catch { self.error = userMessage(error) }
+  }
+  @MainActor private func send() async {
+    guard !busy, validText, let recipient = selectedRecipient else { return }
+    busy = true
+    defer { busy = false }
+    do {
+      try await ProductRepository().thank(caseID: item.id, recipient: recipient, text: trimmedText, key: submissionKey)
+      dismiss()
+    } catch { self.error = userMessage(error) }
   }
 }

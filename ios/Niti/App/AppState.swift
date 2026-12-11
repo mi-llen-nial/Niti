@@ -14,13 +14,11 @@ import UserNotifications
   var awaitingSession = false
   var startupLoading = false
   var startupError: String?
-  var startupFeed: [CaseItem] = []
   var error: String?
   var cities: [CatalogItem] = []
   var districts: [CatalogItem] = []
-  var selectedTab = 0
+  var selectedTab = AppTab.feed
   var unreadCount = 0
-  var hidesTabBar = false
   var composerPresented = false
   var createdCaseID: String?
   var deletionReceipt: String?
@@ -30,6 +28,7 @@ import UserNotifications
   private var epoch = 0
   let api: APIClient
   let auth: AuthRepository
+  let live: RealtimeStore
   private let accountCacheKey: String
   private let deletionReceiptKey: String
   private let startupWait: Duration
@@ -43,6 +42,7 @@ import UserNotifications
   ) {
     self.api = api
     self.auth = AuthRepository(api: api)
+    self.live = RealtimeStore(api: api)
     self.accountCacheKey = accountCacheKey
     self.deletionReceiptKey = deletionReceiptKey
     self.startupWait = startupWait
@@ -74,11 +74,8 @@ import UserNotifications
         awaitingSession = false
         return
       }
-      // Cached identity is only used for a static preview. It never grants product access.
+      // A saved identity does not grant access until the session is verified.
       if user == nil { user = CacheStore.load(User.self, key: accountCacheKey) }
-      if let cached = user, cached.status == "active" {
-        startupFeed = CacheStore.load([CaseItem].self, key: "feed-" + cached.id) ?? []
-      }
       awaitingSession = true
       restoring = false
       showStartupProgress()
@@ -127,7 +124,6 @@ import UserNotifications
       awaitingSession = false
       startupLoading = false
       startupError = nil
-      startupFeed = []
       startupDeadline?.cancel()
       restoreTask = nil
       loadSessionDetails()
@@ -156,7 +152,6 @@ import UserNotifications
     restoring = false
     awaitingSession = true
     startupError = nil
-    startupFeed = []
     error = nil
     restoredTokens = tokens
     CacheStore.save(tokens.user, key: accountCacheKey)
@@ -173,19 +168,45 @@ import UserNotifications
       _ = await catalog
     }
   }
+  func saveAvatar(_ photo: Data?) async throws {
+    let start = epoch
+    let updated: User
+    if let photo { updated = try await auth.setAvatar(photo) } else { updated = try await auth.removeAvatar() }
+    guard start == epoch, updated.id == user?.id, var current = user else { return }
+    current.avatarVersion = updated.avatarVersion
+    user = current
+    CacheStore.save(current, key: accountCacheKey)
+  }
+
+  func saveProfileDetails(_ changes: [String: JSONValue]) async throws {
+    let start = epoch
+    let updated = try await auth.updateProfile(changes)
+    guard start == epoch, updated.id == user?.id, var current = user else { return }
+    current.username = updated.username
+    current.districtId = updated.districtId
+    user = current
+    CacheStore.save(current, key: accountCacheKey)
+  }
+
   func refreshUser() async {
+    let start = epoch
     do {
-      let start = epoch
       let updated = try await auth.me()
       guard start == epoch else { return }
       user = updated
       CacheStore.save(updated, key: accountCacheKey)
       if user?.onboardingCompleted == true && user?.status == "active" { scope = "product" }
       await consumeLink()
-    } catch { self.error = userMessage(error) }
+    } catch {
+      guard start == epoch, !Task.isCancelled else { return }
+      self.error = userMessage(error)
+    }
   }
-  func refreshSession() async {
+  func refreshSession(ifCurrentGeneration expected: Int? = nil) async {
     let start = epoch
+    if let expected {
+      guard await api.isCurrent(generation: expected), start == epoch else { return }
+    }
     do {
       let snapshot = try await auth.session()
       guard start == epoch else { return }
@@ -207,18 +228,21 @@ import UserNotifications
     if let savedTheme = snapshot.user.settings?["theme"]?.string,
       ["system", "light", "dark"].contains(savedTheme)
     {
-      theme = savedTheme
       UserDefaults.standard.set(savedTheme, forKey: "theme")
+      theme = UserDefaults.standard.string(forKey: "theme") ?? savedTheme
     }
     CacheStore.save(snapshot.user, key: accountCacheKey)
   }
-  func refreshUnreadCount() async {
+  @discardableResult
+  func refreshUnreadCount(preview: Bool = false, since: String? = nil) async -> String? {
     let start = epoch
-    if let count: Record = try? await api.request("/notifications/unread-count"),
-      start == epoch
-    {
-      unreadCount = count.number("count")
-    }
+    var query = preview ? ["preview": "true"] : [:]
+    if let since { query["since"] = since }
+    guard let poll: UnreadNotificationPoll = try? await api.request("/notifications/unread-count", query: query),
+          start == epoch, !Task.isCancelled else { return nil }
+    unreadCount = poll.count
+    if preview, let latest = poll.latest { PushNotifications.shared.receivePreview(latest) }
+    return poll.snapshotAt
   }
   func loadCatalog() async {
     let start = epoch
@@ -238,17 +262,21 @@ import UserNotifications
     }
   }
   func signOut(all: Bool = false) async {
-    var remoteFailed = false
-    do { try await auth.logout(all: all) } catch { remoteFailed = true }
+    let start = epoch
     do {
-      try await clearLocal()
-      if remoteFailed {
+      let result = try await api.signOut(all: all)
+      guard start == epoch, result != .superseded else { return }
+      resetLocalState()
+      if result == .localOnly {
         error =
           all
           ? "Вы вышли на этом устройстве. Не удалось завершить другие сессии."
           : "Вы вышли на этом устройстве. Сервер не подтвердил завершение сессии."
       }
-    } catch { self.error = userMessage(error) }
+    } catch {
+      guard start == epoch else { return }
+      self.error = userMessage(error)
+    }
   }
   func clearLocal() async throws {
     epoch += 1
@@ -264,6 +292,7 @@ import UserNotifications
     error = "Войдите снова"
   }
   private func resetLocalState() {
+    live.configure(account: nil, city: nil, active: false)
     epoch += 1
     restoreTask?.cancel()
     restoreTask = nil
@@ -278,17 +307,17 @@ import UserNotifications
     awaitingSession = false
     startupLoading = false
     startupError = nil
-    startupFeed = []
     cities = []
     districts = []
+    pendingURL = nil
     linkedCase = nil
-    selectedTab = 0
+    selectedTab = .feed
     unreadCount = 0
-    hidesTabBar = false
     createdCaseID = nil
     composerPresented = false
   }
   func handleURL(_ url: URL) async {
+    guard ProductLink(url) != nil else { return }
     pendingURL = url
     await consumeLink()
   }
@@ -297,21 +326,23 @@ import UserNotifications
       && deletionReceipt == nil && user?.onboardingCompleted == true
   }
   func consumeLink() async {
-    guard canOpenProductLink, let url = pendingURL else { return }
+    guard canOpenProductLink, let url = pendingURL, let link = ProductLink(url) else { return }
     let start = epoch
-    let pieces = url.pathComponents.filter { $0 != "/" }
     do {
-      var route: CaseRoute?
-      let nativeScheme = ["findudu", "niti"].contains(url.scheme?.lowercased() ?? "")
-      if (pieces.first == "i" || (nativeScheme && url.host == "invite")),
-        let token = pieces.last
-      {
+      let route: CaseRoute
+      switch link {
+      case .invitation(let token):
         let result = try await ProductRepository(api: api).resolveInvitation(token)
         route = CaseRoute(id: result.text("case_id"), invitation: token)
-      } else if pieces.first == "c", let number = pieces.last {
+      case .publicNumber(let number):
         let item: CaseItem = try await api.request("/cases/by-number/\(number)")
         route = CaseRoute(id: item.id)
-      } else if nativeScheme, url.host == "case", let id = pieces.last {
+      case .publicComment(let number, let commentID):
+        let item: CaseItem = try await api.request("/cases/by-number/\(number)")
+        route = CaseRoute(id: item.id, commentID: commentID)
+      case .listingComment(let id, let commentID):
+        route = CaseRoute(id: id, commentID: commentID)
+      case .listing(let id):
         route = CaseRoute(id: id)
       }
       guard start == epoch, pendingURL == url, canOpenProductLink else { return }
@@ -326,21 +357,21 @@ import UserNotifications
 
 }
 
-struct CaseRoute: Identifiable {
-  let id: String
-  var invitation: String?
-}
-
 @main struct NitiApp: App {
   @UIApplicationDelegateAdaptor(PushDelegate.self) private var pushDelegate
   @State private var state = AppState()
   var body: some Scene {
     WindowGroup {
-      RootView().environment(state).preferredColorScheme(state.colorScheme).tint(Palette.accent)
+      AppUpdateGate(api: state.api) { RootView() }
+        .background { KeyboardDismissObserver().frame(width: 0, height: 0) }
         .task { await state.restore() }
-        .onReceive(
-          NotificationCenter.default.publisher(for: Notification.Name("findudu.pushEvent"))
-        ) { _ in state.selectedTab = 2 }
+        .modifier(PushEvents(state: state))
+        .modifier(NearbyRecommendationEvents(state: state))
+        // The notification modifier presents its own sheet; inject shared state above it.
+        .environment(state).preferredColorScheme(state.colorScheme).tint(Palette.accent)
+        .onReceive(NotificationCenter.default.publisher(for: UIScene.didEnterBackgroundNotification)) { _ in
+          UIApplication.shared.ignoreSnapshotOnNextApplicationLaunch()
+        }
         .onOpenURL { url in Task { await state.handleURL(url) } }
         .onReceive(NotificationCenter.default.publisher(for: .sessionExpired)) { notification in
           guard notification.object as? APIClient === state.api,
@@ -348,8 +379,10 @@ struct CaseRoute: Identifiable {
           else { return }
           Task { await state.handleSessionExpired(generation: generation) }
         }
-        .onReceive(NotificationCenter.default.publisher(for: .termsRequired)) { _ in
-          Task { await state.refreshSession() }
+        .onReceive(NotificationCenter.default.publisher(for: .termsRequired)) { notification in
+          guard notification.object as? APIClient === state.api,
+                let generation = notification.userInfo?["generation"] as? Int else { return }
+          Task { await state.refreshSession(ifCurrentGeneration: generation) }
         }
     }
   }
@@ -357,14 +390,19 @@ struct CaseRoute: Identifiable {
 
 struct RootView: View {
   @Environment(AppState.self) private var state
+  @Environment(\.scenePhase) private var scenePhase
+  private var liveActive: Bool {
+    scenePhase == .active && !state.restoring && !state.awaitingSession && !state.needsTerms
+      && state.user?.onboardingCompleted == true && state.scope == "product"
+  }
   var body: some View {
     @Bindable var state = state
     Group {
       if state.restoring {
-        VStack(spacing: 24) {
-          Brand(size: 44)
-          ProgressView()
-        }.frame(maxWidth: .infinity, maxHeight: .infinity)
+        Brand(size: 68)
+          .frame(maxWidth: .infinity, maxHeight: .infinity)
+          .background(Palette.background).ignoresSafeArea()
+          .accessibilityIdentifier("launchLogo")
       } else if state.deletionReceipt != nil {
         NavigationStack { DeletionStatusView() }
       } else if state.awaitingSession {
@@ -382,10 +420,13 @@ struct RootView: View {
       }
     }
     .background(Palette.background)
-    .sheet(item: $state.linkedCase) { route in
+    .onChange(of: "\(state.user?.id ?? "")/\(state.user?.cityId ?? "")/\(liveActive)", initial: true) {
+      state.live.configure(account: state.user?.id, city: state.user?.cityId, active: liveActive)
+    }
+    .sheet(item: $state.linkedCase, onDismiss: { PushNotifications.shared.presentationDismissed() }) { route in
       NavigationStack {
-        CaseDetailView(caseID: route.id, invitation: route.invitation).toolbar {
-          ToolbarItem(placement: .cancellationAction) {
+        CaseDetailView(caseID: route.caseID, invitation: route.invitation, focusedCommentID: route.commentID).toolbar {
+          RoundToolbarItem(placement: .cancellationAction) {
             ToolbarIconButton(label: "Закрыть") { state.linkedCase = nil }
           }
         }
@@ -402,46 +443,33 @@ struct RootView: View {
   }
 }
 
-/// Only public, cached rows are visible until a fresh refresh response verifies the session.
 private struct SessionRestoreView: View {
   @Environment(AppState.self) private var state
+
   var body: some View {
-    VStack(spacing: 24) {
-      Brand(size: 44).padding(.top, 32)
-      if state.startupLoading {
-        ProgressView().accessibilityLabel("Восстановление входа")
-      } else {
-        VStack(spacing: 12) {
-          Text(state.startupError ?? "Подключение занимает больше времени")
-            .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
-          Button("Повторить") { Task { await state.restore() } }
-            .frame(minHeight: 44).accessibilityIdentifier("startupRetry")
-        }.padding(.horizontal, 24)
-      }
-      if !state.startupFeed.isEmpty {
-        ScrollView {
-          LazyVStack(spacing: 0) {
-            ForEach(state.startupFeed) { item in
-              CaseRow(item: item)
-              Divider()
-            }
+    NavigationStack {
+      Group {
+        if state.startupLoading {
+          FeedSkeleton()
+        } else {
+          FeedLoadFailure(message: state.startupError ?? "Сервер пока не ответил") {
+            Task { await state.restore() }
           }
         }
-      } else {
-        Spacer()
       }
-    }.frame(maxWidth: .infinity, maxHeight: .infinity)
+      .navigationBarTitleDisplayMode(.inline)
+      .toolbar { ToolbarItem(placement: .principal) { Brand(size: 26).fixedSize() } }
+    }
   }
 }
 
 struct MainTabs: View {
   @Environment(AppState.self) private var state
-  @Environment(\.scenePhase) private var scenePhase
-  private var selection: Binding<Int> {
+  private var selection: Binding<AppTab> {
     Binding(
       get: { state.selectedTab },
       set: { value in
-        if value == 4 {
+        if value == .compose {
           state.composerPresented = true
         } else {
           state.selectedTab = value
@@ -451,63 +479,76 @@ struct MainTabs: View {
   var body: some View {
     @Bindable var state = state
     nativeTabs
-      .task(id: scenePhase) {
-        guard scenePhase == .active else { return }
-        while !Task.isCancelled {
-          await state.refreshUnreadCount()
-          do { try await Task.sleep(for: .seconds(30)) } catch { break }
+      .task(id: state.user?.id) {
+        PushNotifications.shared.beginActiveSession()
+        var baseline: String?
+        for await event in state.live.events() {
+          guard !Task.isCancelled else { return }
+          switch event {
+          case .reset:
+            baseline = await state.refreshUnreadCount()
+          case .change(let change):
+            if change.kind == "notification" || (change.kind == "chat" && change.operation == "read") {
+              let snapshot = await state.refreshUnreadCount(preview: change.operation != "read", since: baseline)
+              if let snapshot { baseline = snapshot }
+            }
+            if change.kind == "profile" { await state.refreshUser() }
+          }
         }
       }
-      .fullScreenCover(
+      .sheet(
         isPresented: $state.composerPresented,
         onDismiss: {
+          PushNotifications.shared.presentationDismissed()
           if let id = state.createdCaseID {
             state.createdCaseID = nil
             state.linkedCase = CaseRoute(id: id)
           }
         },
-        content: { NavigationStack { ComposerView() } })
+        content: {
+          NavigationStack { ComposerView() }
+            .presentationDetents([.large])
+            .presentationDragIndicator(.hidden)
+        })
   }
   @ViewBuilder private var nativeTabs: some View {
     if #available(iOS 27.0, *) {
       TabView(selection: selection) {
-        Tab("Лента", systemImage: "house", value: 0) { stack(0) }
-        Tab("Рядом", systemImage: "map", value: 1) { stack(1) }
-        Tab("Активность", systemImage: "bell", value: 2) { stack(2) }.badge(state.unreadCount)
-        Tab("Профиль", systemImage: "person.crop.circle", value: 3) { stack(3) }
-        // The prominent role is a native detached action. Its selection is intercepted,
-        // so presenting or dismissing the composer never replaces the active section.
-        Tab(value: 4, role: .prominent) {
+        ForEach(AppTab.sections, id: \.self) { tab in
+          Tab(tab.title, systemImage: tab.symbol, value: tab) { stack(tab) }
+            .badge(tab == .inbox ? state.unreadCount : 0)
+        }
+        Tab(value: AppTab.compose, role: .prominent) {
           Color.clear
         } label: {
-          Label("Создать дело", systemImage: "plus").accessibilityIdentifier("createCaseAction")
+          Label(AppTab.compose.title, systemImage: AppTab.compose.symbol)
+            .accessibilityIdentifier("createCaseAction")
         }
       }
     } else {
       TabView(selection: selection) {
-        stack(0).tabItem { Label("Лента", systemImage: "house") }.tag(0)
-        stack(1).tabItem { Label("Рядом", systemImage: "map") }.tag(1)
-        stack(2).tabItem { Label("Активность", systemImage: "bell") }.badge(state.unreadCount).tag(
-          2)
-        stack(3).tabItem { Label("Профиль", systemImage: "person.crop.circle") }.tag(3)
+        ForEach(AppTab.sections, id: \.self) { tab in
+          stack(tab).tabItem { Label(tab.title, systemImage: tab.symbol) }.tag(tab)
+            .badge(tab == .inbox ? state.unreadCount : 0)
+        }
       }
     }
   }
-  private func stack(_ index: Int) -> some View {
+  private func stack(_ tab: AppTab) -> some View {
     NavigationStack {
       Group {
-        switch index {
-        case 0: FeedView()
-        case 1: NearbyView()
-        case 2: ActivityView(active: state.selectedTab == 2)
-        default: ProfileView()
+        switch tab {
+        case .feed: FeedView()
+        case .nearby: NearbyView()
+        case .inbox: ActivityView(active: state.selectedTab == .inbox)
+        case .profile: ProfileView()
+        case .compose: EmptyView()
         }
       }
-      .toolbar(state.hidesTabBar ? .hidden : .visible, for: .tabBar)
       .toolbar {
         if #unavailable(iOS 27.0) {
-          ToolbarItem(placement: .topBarTrailing) {
-            ToolbarIconButton(label: "Создать дело", symbol: "plus") {
+          RoundToolbarItem(placement: .topBarTrailing) {
+            ToolbarIconButton(label: "Создать объявление", symbol: "plus") {
               state.composerPresented = true
             }
             .accessibilityIdentifier("createCaseAction")

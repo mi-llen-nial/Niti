@@ -1,11 +1,13 @@
-NITI_ENTITLEMENTS = Niti/Configuration/Local.entitlements
+NITI_ENTITLEMENTS = Niti/Configuration/Push.entitlements
+NITI_ENTITLEMENTS[sdk=iphonesimulator*] = Niti/Configuration/Local.entitlements
 NITI_ASSOCIATED_DOMAIN =
-APNS_ENABLED = NO
+APNS_ENABLED = YES
+APNS_ENABLED[sdk=iphonesimulator*] = NO
 APNS_ENVIRONMENT = development
 NITI_BUNDLE_ID = app.findudu.ios
 NITI_TEAM_ID =
 NITI_MARKETING_VERSION = 1.0.0
-NITI_BUILD_NUMBER = 5
+NITI_BUILD_NUMBER = 20
 API_BASE_URL = http:/$()/127.0.0.1:8000
 PUBLIC_WEB_URL = http:/$()/127.0.0.1:8000
 API_REQUEST_TIMEOUT = 25

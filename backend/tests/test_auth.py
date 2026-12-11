@@ -489,6 +489,18 @@ async def test_apns_payload_is_neutral_and_unregistered_device_disabled(auth_env
     monkeypatch.setattr(settings, "apns_environment", "sandbox")
     monkeypatch.setattr(apns, "SessionLocal", sessions)
     monkeypatch.setattr(apns, "provider_token", lambda: "test-provider-token")
+    status = "/v1/me/devices/status"
+    assert (await client.get(status, params={"environment": "sandbox"}, headers=headers)).json() == {
+        "available": True
+    }
+    assert (await client.get(status, params={"environment": "production"}, headers=headers)).json() == {
+        "available": False
+    }
+    with monkeypatch.context() as context:
+        context.setattr(settings, "apns_enabled", False)
+        assert (await client.get(status, params={"environment": "sandbox"}, headers=headers)).json() == {
+            "available": False
+        }
     device_id = uuid4()
     response = await client.put(
         "/v1/me/devices/" + str(device_id),

@@ -112,6 +112,7 @@ class SettingsPatch(Input):
             "district_cases",
             "thanks",
             "follows",
+            "announcements",
         }
         if value is not None and not set(value).issubset(allowed):
             raise ValueError("Неизвестная категория уведомлений")
@@ -125,6 +126,7 @@ class DeviceRequest(Input):
 
 class UserDTO(BaseModel):
     id: UUID
+    avatar_version: UUID | None = None
     username: str | None
     email: str | None
     city_id: UUID | None

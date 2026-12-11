@@ -45,7 +45,7 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Геопозиция нужна, чтобы показать дела рядом с вами. Она не публикуется.</string>
+	<string>Геопозиция нужна для карты и напоминаний о пропажах рядом. Напоминания можно включить в настройках Niti.</string>
 	<key>PUBLIC_WEB_URL</key>
 	<string>$(PUBLIC_WEB_URL)</string>
 	<key>UIApplicationSceneManifest</key>
@@ -53,8 +53,8 @@
 		<key>UIApplicationSupportsMultipleScenes</key>
 		<false/>
 	</dict>
-	<key>UILaunchScreen</key>
-	<dict/>
+	<key>UILaunchStoryboardName</key>
+	<string>LaunchScreen</string>
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>

@@ -3,6 +3,10 @@ import Foundation
 struct AuthRepository: Sendable {
   let api: APIClient
   init(api: APIClient = .shared) { self.api = api }
+  func setAvatar(_ photo: Data) async throws -> User {
+    try await api.request("/me/avatar", method: "PUT", body: ["image": .string(photo.base64EncodedString())])
+  }
+  func removeAvatar() async throws -> User { try await api.request("/me/avatar", method: "DELETE") }
   func requestCode(email: String, key: String = UUID().uuidString) async throws -> Challenge {
     try await api.request(
       "/auth/email/request", method: "POST", body: ["email": .string(email)],
@@ -57,10 +61,6 @@ struct AuthRepository: Sendable {
   func updateSettings(_ values: [String: JSONValue]) async throws {
     let _: EmptyResponse = try await api.request("/me/settings", method: "PATCH", body: values)
   }
-  func logout(all: Bool) async throws {
-    let _: EmptyResponse = try await api.request(
-      all ? "/auth/logout-all" : "/auth/logout", method: "POST", body: [:], key: UUID().uuidString)
-  }
   func reauthRequest(operation: String = "delete_account", key: String = UUID().uuidString)
     async throws -> Challenge
   {
@@ -102,8 +102,12 @@ struct ProductRepository: Sendable {
     CaseItem
   > { try await api.request(collection, query: query) }
   func caseDetail(_ id: String) async throws -> CaseItem { try await api.request("/cases/\(id)") }
-  func photo(_ caseID: String, index: Int) async throws -> CasePhotoResponse {
-    try await api.request("/cases/\(caseID)/photos/\(index)")
+  func avatar(_ userID: String, version: String) async throws -> Data {
+    let photo: CasePhotoResponse = try await api.request("/users/\(userID)/avatar", query: ["version": version])
+    return photo.image
+  }
+  func photo(_ caseID: String, index: Int, thumbnail: Bool = false) async throws -> CasePhotoResponse {
+    try await api.request("/cases/\(caseID)/photos/\(index)", query: thumbnail ? ["thumbnail": "true"] : [:])
   }
   func createCase(_ values: [String: JSONValue], key: String) async throws -> CaseItem {
     try await api.request("/cases", method: "POST", body: values, key: key)
@@ -120,12 +124,36 @@ struct ProductRepository: Sendable {
     let _: EmptyResponse = try await api.request(
       "/cases/\(id)/follow", method: enabled ? "PUT" : "DELETE")
   }
-  func comments(_ id: String, cursor: String? = nil) async throws -> Page<CommentItem> {
-    try await api.request("/cases/\(id)/comments", query: ["cursor": cursor ?? ""])
+  func comments(_ id: String, cursor: String? = nil, parentID: String? = nil) async throws -> Page<CommentItem> {
+    var query: [String: String] = [:]
+    if let cursor { query["cursor"] = cursor }
+    if let parentID { query["reply_to_id"] = parentID }
+    return try await api.request("/cases/\(id)/comments", query: query)
   }
-  func comment(_ id: String, text: String, key: String) async throws -> CommentItem {
-    try await api.request(
-      "/cases/\(id)/comments", method: "POST", body: ["body": .string(text)], key: key)
+
+  func commentDetail(_ caseID: String, id: String) async throws -> CommentItem {
+    try await api.request("/cases/\(caseID)/comments/\(id)")
+  }
+
+  func setCommentReaction(_ id: String, reaction: CommentReaction?) async throws -> CommentItem {
+    try await api.request("/comments/\(id)/reaction", method: "PUT",
+                          body: ["reaction": reaction.map { .string($0.rawValue) } ?? .null])
+  }
+
+  func setCommentBookmark(_ id: String, saved: Bool) async throws -> CommentItem {
+    try await api.request("/comments/\(id)/bookmark", method: saved ? "PUT" : "DELETE")
+  }
+
+  func commentPhoto(_ caseID: String, commentID: String, index: Int, thumbnail: Bool) async throws -> CasePhotoResponse {
+    try await api.request("/cases/\(caseID)/comments/\(commentID)/photos/\(index)",
+                          query: thumbnail ? ["thumbnail": "true"] : [:])
+  }
+  func comment(_ id: String, body comment: CommentBody, replyTo: String? = nil,
+               photos: [Data] = [], key: String) async throws -> CommentItem {
+    var body: [String: JSONValue] = ["body": .string(comment.value)]
+    if !photos.isEmpty { body["photos"] = .array(photos.map { .string($0.base64EncodedString()) }) }
+    if let replyTo { body["reply_to_id"] = .string(replyTo) }
+    return try await api.request("/cases/\(id)/comments", method: "POST", body: body, key: key)
   }
   func helpfulComment(_ comment: CommentItem) async throws {
     let _: EmptyResponse = try await api.request(
@@ -135,19 +163,18 @@ struct ProductRepository: Sendable {
   func deleteComment(_ id: String) async throws {
     let _: EmptyResponse = try await api.request("/comments/\(id)", method: "DELETE")
   }
-  func hints(caseID: String? = nil, cursor: String? = nil) async throws -> Page<HintItem> {
-    try await api.request(
+  func hints(caseID: String? = nil, cursor: String? = nil, focusID: String? = nil) async throws -> Page<HintItem> {
+    if let focusID {
+      let item: HintItem = try await api.request("/hints/\(focusID)")
+      return Page(items: [item], nextCursor: nil, hasMore: false)
+    }
+    return try await api.request(
       caseID.map { "/cases/\($0)/hints" } ?? "/me/hints", query: ["cursor": cursor ?? ""])
   }
   func allHints(caseID: String) async throws -> [HintItem] {
-    var page = try await hints(caseID: caseID)
-    var items = page.items
-    while let cursor = page.nextCursor {
-      try Task.checkCancellation()
-      page = try await hints(caseID: caseID, cursor: cursor)
-      items += page.items.filter { new in !items.contains(where: { $0.id == new.id }) }
-    }
-    return items
+    try await Page.collect { cursor in
+      try await hints(caseID: caseID, cursor: cursor)
+    }.items
   }
   func hint(caseID: String, source: String, text: String, ownContact: Bool, key: String)
     async throws -> HintItem
@@ -199,30 +226,29 @@ struct ProductRepository: Sendable {
         "context": .string(context), "invitation_token": invitation.map(JSONValue.string) ?? .null,
       ], key: key)
   }
-  func claims(caseID: String? = nil, cursor: String? = nil) async throws -> Page<ClaimItem> {
-    try await api.request(
+  func claims(caseID: String? = nil, cursor: String? = nil, focusID: String? = nil) async throws -> Page<ClaimItem> {
+    if let focusID {
+      let item: ClaimItem = try await api.request("/claims/\(focusID)")
+      return Page(items: [item], nextCursor: nil, hasMore: false)
+    }
+    return try await api.request(
       caseID.map { "/cases/\($0)/claims" } ?? "/me/claims", query: ["cursor": cursor ?? ""])
   }
   func allClaims(caseID: String) async throws -> [ClaimItem] {
-    var page = try await claims(caseID: caseID)
-    var items = page.items
-    while let cursor = page.nextCursor {
-      try Task.checkCancellation()
-      page = try await claims(caseID: caseID, cursor: cursor)
-      items += page.items.filter { new in !items.contains(where: { $0.id == new.id }) }
-    }
-    return items
+    try await Page.collect { cursor in
+      try await claims(caseID: caseID, cursor: cursor)
+    }.items
   }
-  func claimAction(_ item: ClaimItem, action: String, grant: Bool = false) async throws {
+  func claimAction(_ item: ClaimItem, action: String, grant: Bool = false) async throws -> ClaimItem {
     var body: [String: JSONValue] = ["expected_version": .number(Double(item.version))]
     if action == "accept" { body["grant_contact"] = .bool(grant) }
-    let _: EmptyResponse = try await api.request(
+    return try await api.request(
       "/claims/\(item.id)/\(action)", method: "POST",
       body: body,
       key: UUID().uuidString)
   }
-  func consent(_ item: ClaimItem, status: String) async throws {
-    let _: EmptyResponse = try await api.request(
+  func consent(_ item: ClaimItem, status: String) async throws -> ClaimItem {
+    return try await api.request(
       "/claims/\(item.id)/consent", method: "PUT",
       body: ["expected_version": .number(Double(item.version)), "status": .string(status)])
   }
@@ -238,18 +264,18 @@ struct ProductRepository: Sendable {
       body: ["expected_version": .number(Double(record.number("version")))], key: UUID().uuidString)
   }
   func chats(cursor: String? = nil) async throws -> Page<ChatItem> {
-    try await api.request("/chats", query: ["cursor": cursor ?? ""])
+    try await api.request("/conversations", query: ["cursor": cursor ?? ""])
   }
-  func chat(_ id: String) async throws -> ChatItem { try await api.request("/chats/\(id)") }
-  func messages(_ id: String, after: Int? = nil, before: Int? = nil) async throws -> Page<
-    MessageItem
-  > {
-    try await api.request(
-      "/chats/\(id)/messages",
-      query: [
-        "after_seq": after.map(String.init) ?? "", "before_seq": before.map(String.init) ?? "",
-      ])
+  func chat(_ id: String) async throws -> ChatItem { try await api.request("/conversations/\(id)") }
+  func messages(_ id: String, after: String? = nil, before: String? = nil, around: String? = nil) async throws -> Page<MessageItem> {
+    try await api.request("/conversations/\(id)/messages",
+      query: ["after": after ?? "", "before": before ?? "", "around": around ?? ""])
   }
+
+  func messageEdits(contextID: String, after: Int) async throws -> Page<MessageItem> {
+    try await api.request("/chats/\(contextID)/messages", query: ["edits_after": String(after)])
+  }
+
   func message(chatID: String, text: String, clientID: String, ownContact: Bool = false)
     async throws -> MessageItem
   {
@@ -260,13 +286,25 @@ struct ProductRepository: Sendable {
         "own_contact_confirmed": .bool(ownContact),
       ], key: clientID)
   }
+  func chatMessage(chatID: String, id: String) async throws -> MessageItem {
+    try await api.request("/chats/\(chatID)/messages/\(id)")
+  }
+
+  func editMessage(_ message: MessageItem, text: String, expected: Int, ownContact: Bool, key: String)
+    async throws -> MessageItem
+  {
+    try await api.request("/chats/\(message.chatId)/messages/\(message.id)", method: "PATCH",
+      body: ["body": .string(text), "expected_edit_seq": .number(Double(expected)),
+             "own_contact_confirmed": .bool(ownContact)], key: key)
+  }
+
   func readChat(_ id: String, seq: Int) async throws {
     let _: EmptyResponse = try await api.request(
       "/chats/\(id)/read", method: "PUT", body: ["last_read_seq": .number(Double(seq))])
   }
   func revokeChat(_ chat: ChatItem) async throws {
     let _: EmptyResponse = try await api.request(
-      "/chats/\(chat.id)/revoke-consent", method: "POST",
+      "/conversations/\(chat.id)/revoke-consent", method: "POST",
       body: ["expected_version": .number(Double(chat.version))], key: UUID().uuidString)
   }
   func notifications(cursor: String? = nil) async throws -> Page<NotificationItem> {
@@ -305,10 +343,14 @@ struct ProductRepository: Sendable {
   func unblock(_ id: String) async throws {
     let _: EmptyResponse = try await api.request("/me/blocks/\(id)", method: "DELETE")
   }
-  func thank(caseID: String, to: String, text: String) async throws {
+  func thanksRecipients(caseID: String) async throws -> [ThanksRecipient] {
+    try await api.request("/cases/\(caseID)/thanks/recipients")
+  }
+  func thank(caseID: String, recipient: ThanksRecipient, text: String, key: String) async throws {
+    let recipientField = recipient.isReturnClaim ? "return_claim_id" : "to_user_id"
     let _: EmptyResponse = try await api.request(
       "/cases/\(caseID)/thanks", method: "POST",
-      body: ["to_user_id": .string(to), "body": .string(text)], key: UUID().uuidString)
+      body: [recipientField: .string(recipient.id), "body": .string(text)], key: key)
   }
   func thanksConsent(_ id: String, status: String, version: Int) async throws {
     let _: EmptyResponse = try await api.request(

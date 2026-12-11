@@ -1,6 +1,8 @@
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import UUID
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+from app.core.errors import AppError
 
 Category = Literal["meeting", "old_friends", "witnesses", "lost"]
 
@@ -13,11 +15,15 @@ class Version(Input):
     expected_version: int = Field(ge=1)
 
 
-PhotoList = list[str]
+class AvatarUpload(Input):
+    image: str = Field(min_length=4, max_length=262144)
+
+
+PhotoList = Annotated[list[Annotated[str, Field(min_length=4, max_length=262144)]], Field(max_length=5)]
 
 
 class CaseCreate(Input):
-    photos: PhotoList = Field(default_factory=list, max_length=3)
+    photos: PhotoList = Field(default_factory=list)
     category: Category
     city_id: UUID
     district_id: UUID
@@ -53,7 +59,8 @@ class CaseCreate(Input):
 
 
 class CaseEdit(Version):
-    photos: PhotoList | None = Field(default=None, max_length=3)
+    city_id: UUID | None = None
+    photos: PhotoList | None = None
     story: str | None = Field(default=None, min_length=20, max_length=1500)
     signs: str | None = Field(default=None, max_length=500)
     place_label: str | None = Field(default=None, min_length=2, max_length=160)
@@ -76,8 +83,35 @@ class CaseEdit(Version):
         return self
 
 
+CommentReactionValue = Literal["like"]
+
+
+class CommentReactionUpdate(Input):
+    reaction: CommentReactionValue | None
+
+    @field_validator("reaction", mode="before")
+    @classmethod
+    def reject_legacy_dislike(cls, value):
+        if value == "dislike":
+            raise AppError(
+                422,
+                "reaction_unavailable",
+                "Дизлайки больше недоступны. Можно поставить лайк или убрать свою реакцию.",
+                {"reaction": "Поставьте лайк или уберите свою реакцию"},
+            )
+        return value
+
+
 class CommentCreate(Input):
-    body: str = Field(min_length=1, max_length=1000)
+    body: str = Field(default="", max_length=1000)
+    photos: PhotoList = Field(default_factory=list)
+    reply_to_id: UUID | None = None
+
+    @model_validator(mode="after")
+    def require_content(self):
+        if not self.body and not self.photos:
+            raise ValueError("Добавьте текст или фото")
+        return self
 
 
 class HintCreate(Input):
@@ -133,13 +167,26 @@ class MessageCreate(Input):
     own_contact_confirmed: bool = False
 
 
+class MessageEdit(Input):
+    body: str = Field(min_length=1, max_length=4000)
+    expected_edit_seq: int = Field(ge=0)
+    own_contact_confirmed: bool = False
+
+
 class ReadCursor(Input):
     last_read_seq: int = Field(ge=0)
 
 
 class ThanksCreate(Input):
     body: str = Field(min_length=1, max_length=500)
-    to_user_id: UUID
+    to_user_id: UUID | None = None
+    return_claim_id: UUID | None = None
+
+    @model_validator(mode="after")
+    def one_recipient(self):
+        if (self.to_user_id is None) == (self.return_claim_id is None):
+            raise ValueError("Выберите одного получателя")
+        return self
 
 
 class PublicationConsent(Version):

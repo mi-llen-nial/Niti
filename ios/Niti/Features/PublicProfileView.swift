@@ -2,42 +2,71 @@ import SwiftUI
 
 struct PublicProfileView: View {
   let userID: String
+  @Environment(\.dismiss) private var dismiss
+  @Environment(\.dynamicTypeSize) private var typeSize
   @State private var profile: Record?
   @State private var error: String?
   @State private var report = false
   @State private var block = false
+
   var body: some View {
-    List {
-      if let error { ErrorNotice(message: error) { Task { await load() } } }
-      if let profile {
-        Section {
-          HStack(spacing: 14) {
-            Avatar(name: profile.text("username"), size: 56)
-            VStack(alignment: .leading, spacing: 5) {
-              Text(profile.text("username")).font(.title2.bold())
-              Text(profile.text("rank")).font(.subheadline).foregroundStyle(.secondary)
-            }
-          }
-          LabeledContent(
-            "Подтвержденных раскрытий", value: String(profile.number("confirmed_solved_count")))
-          LabeledContent("Полезных подсказок", value: String(profile.number("helpful_hint_count")))
+    ScrollView {
+      VStack(alignment: .leading, spacing: 0) {
+        if let error {
+          ErrorNotice(message: error) { Task { await load() } }.padding(.horizontal, 16)
         }
-        if let thanks = profile.values["thanks"]?.array, !thanks.isEmpty {
-          Section("Благодарности") {
-            ForEach(Array(thanks.enumerated()), id: \.offset) { _, value in
-              if let text = value.object?["body"]?.string { Text(text) }
+        if let profile {
+          ProfileIdentity(
+            name: profile.text("username"), subtitle: rankTitle(profile.text("rank")), symbol: "seal",
+            userID: userID, avatarVersion: profile.values["avatar_version"]?.string
+          ).padding(.horizontal, 16).padding(.vertical, 12)
+          InsetDivider()
+          Text("Участие").font(.headline).accessibilityAddTraits(.isHeader)
+            .padding(.horizontal, 16).padding(.top, 16).padding(.bottom, 12)
+          let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 14))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
+          layout {
+            metric("Подтвержденные раскрытия", count: profile.number("confirmed_solved_count"))
+            metric("Полезные подсказки", count: profile.number("helpful_hint_count"))
+          }.padding(.horizontal, 16).padding(.bottom, 18)
+          let thanks =
+            profile.values["thanks"]?.array?.compactMap { $0.object?["body"]?.string } ?? []
+          if !thanks.isEmpty {
+            InsetDivider()
+            Text("Благодарности").font(.headline).accessibilityAddTraits(.isHeader)
+              .padding(.horizontal, 16).padding(.top, 16).padding(.bottom, 5)
+            ForEach(Array(thanks.enumerated()), id: \.offset) { _, body in
+              HStack(alignment: .top, spacing: 12) {
+                Image(systemName: "heart").font(.system(size: NitiMetrics.secondaryIcon, weight: .medium))
+                  .frame(width: 36, height: 36).background(Palette.surface, in: Circle())
+                  .accessibilityHidden(true)
+                Text(body).font(.body)
+                  .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
+              }.padding(.horizontal, 16).padding(.vertical, 10)
+              InsetDivider(leading: 64)
             }
           }
+        } else if error == nil {
+          ProgressView().frame(maxWidth: .infinity).padding()
         }
       }
-    }.navigationTitle("Профиль").navigationBarTitleDisplayMode(.inline)
+    }.background(Palette.background).navigationTitle("Профиль").navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        ToolbarItem(placement: .topBarTrailing) {
+        RoundToolbarItem(placement: .topBarTrailing) {
           Menu {
-            Button("Пожаловаться") { report = true }
-            Button("Заблокировать", role: .destructive) { block = true }
+            Button {
+              report = true
+            } label: {
+              Label("Пожаловаться", systemImage: "flag")
+            }
+            Button(role: .destructive) {
+              block = true
+            } label: {
+              Label("Заблокировать", systemImage: "hand.raised")
+            }
           } label: {
-            Image(systemName: "ellipsis").frame(width: 44, height: 44)
+            Image(systemName: "ellipsis")
           }.accessibilityLabel("Действия с профилем")
         }
       }
@@ -52,18 +81,34 @@ struct PublicProfileView: View {
             do {
               try await ProductRepository().blockUser(userID)
               profile = nil
-              error = "Участник заблокирован"
+              dismiss()
             } catch { self.error = userMessage(error) }
           }
         }
         Button("Отмена", role: .cancel) {}
       }
-      .task { await load() }
+      .task(id: userID) { await load() }.refreshable { await load() }
   }
-  @MainActor private func load() async {
+
+  private func metric(_ title: LocalizedStringKey, count: Int) -> some View {
+    VStack(alignment: .leading, spacing: 2) {
+      Text(count, format: .number).font(.title3.bold()).monospacedDigit()
+      Text(title).font(.footnote).foregroundStyle(.secondary)
+        .fixedSize(horizontal: false, vertical: true)
+    }.frame(maxWidth: .infinity, alignment: .leading)
+      .accessibilityElement(children: .combine)
+  }
+
+  private func load() async {
     do {
-      profile = try await ProductRepository().profile(userID)
+      let result = try await ProductRepository().profile(userID)
+      guard !Task.isCancelled else { return }
+      profile = result
       error = nil
-    } catch { self.error = userMessage(error) }
+    } catch {
+      guard !Task.isCancelled else { return }
+      profile = nil
+      self.error = userMessage(error)
+    }
   }
 }

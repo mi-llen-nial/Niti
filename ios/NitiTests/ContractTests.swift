@@ -1,3 +1,4 @@
+import CoreLocation
 import Security
 import SwiftUI
 import XCTest
@@ -5,8 +6,189 @@ import XCTest
 @testable import Niti
 
 final class ContractTests: XCTestCase {
+  func testDistrictSelectionPreservesLegacyIDsWithoutGuessingAnAdministrativeDistrict() {
+    let north = CatalogItem(id: "north", name: "Северный", cityId: "city")
+    let south = CatalogItem(id: "south", name: "Южный", cityId: "city")
+    let whole = CatalogItem(id: "city", name: "Весь город", cityId: "city")
+    XCTAssertEqual([north, south].districtID(in: "city", keeping: "south"), "south")
+    XCTAssertEqual([north, south].districtID(in: "city", keeping: nil), "")
+    XCTAssertEqual([north].districtID(in: "city", keeping: nil), "north")
+    XCTAssertEqual([north, whole].districtID(in: "city", keeping: "old-id"), "city")
+    XCTAssertEqual([whole].districtID(in: "other", keeping: "city"), "")
+  }
+
+  func testCommentBodyMatchesServerWhitespaceAndUnicodeLength() {
+    XCTAssertNil(CommentBody("  \n"))
+    XCTAssertEqual(CommentBody("  ответ \n")?.value, "ответ")
+    let exactLimit = String(repeating: "🇰🇿", count: 500)
+    XCTAssertEqual(CommentBody(" " + exactLimit + " ")?.value, exactLimit)
+    XCTAssertNil(CommentBody(exactLimit + "я"))
+  }
+
+  func testPhotoOnlyCommentAndSharedLinkTarget() throws {
+    XCTAssertEqual(CommentBody("  ", photoCount: 5)?.value, "")
+    XCTAssertNil(CommentBody("", photoCount: 6))
+    let id = UUID().uuidString.lowercased()
+    XCTAssertEqual(ProductLink(ProductLink.commentURL(number: 72, id: id)), .publicComment("72", id))
+    XCTAssertEqual(ProductLink(try XCTUnwrap(URL(string: "findudu://case/abc?comment=\(id)"))), .listingComment("abc", id))
+  }
+
+  func testCommentTreeKeepsParentsAndRegroupsAfterPagination() {
+    func comment(_ id: String, _ parent: String? = nil) -> CommentItem {
+      CommentItem(replyTo: parent.map { CommentQuote(id: $0, authorDisplayName: $0, body: $0) },
+                  isReply: parent != nil, id: id, body: id, createdAt: "")
+    }
+    let first = [comment("new", "root"), comment("deep", "older"), comment("separate"), comment("older", "root")]
+    let partial = CommentThreadRow.ordered(first)
+    XCTAssertEqual(partial.map(\.id), ["older", "deep", "new", "separate"])
+    XCTAssertEqual(partial.map(\.depth), [1, 2, 1, 0])
+    XCTAssertFalse(partial[0].hasVisibleParent)
+    let complete = CommentThreadRow.ordered(first + [comment("root")])
+    XCTAssertEqual(complete.map(\.id), ["separate", "root", "older", "deep", "new"])
+    XCTAssertEqual(complete.map(\.depth), [0, 0, 1, 2, 1])
+    XCTAssertTrue(complete[2].hasVisibleParent)
+    var unavailable = comment("orphan")
+    unavailable.isReply = true
+    XCTAssertEqual(CommentThreadRow.ordered([unavailable]).first?.depth, 1)
+  }
+
+  func testIncomingLinksAcceptBothSchemesAndRejectIncompletePaths() throws {
+    for scheme in ["findudu", "niti"] {
+      XCTAssertEqual(ProductLink(try XCTUnwrap(URL(string: "\(scheme)://case/case-id"))), .listing("case-id"))
+      XCTAssertEqual(ProductLink(try XCTUnwrap(URL(string: "\(scheme)://invite/token"))), .invitation("token"))
+    }
+    XCTAssertEqual(ProductLink(try XCTUnwrap(URL(string: "https://example.test/c/42?share=1"))), .publicNumber("42"))
+    XCTAssertEqual(ProductLink(try XCTUnwrap(URL(string: "https://example.test/i/token"))), .invitation("token"))
+    for invalid in ["niti://case/", "findudu://case/id/extra", "https://example.test/i/", "file:///c/42"] {
+      XCTAssertNil(ProductLink(try XCTUnwrap(URL(string: invalid))))
+    }
+  }
+
+  func testPushAndInboxDestinationsPreserveEventSemantics() {
+    func target(_ type: String, listing: String? = "listing", entity: String? = nil) -> NotificationTarget {
+      NotificationTarget(NotificationItem(id: "notice", type: type, caseId: listing, entityId: entity, createdAt: ""))
+    }
+    XCTAssertEqual(target("chat_message", entity: "chat"), .chat("chat"))
+    XCTAssertEqual(target("chat_opened"), .listing("listing"))
+    XCTAssertEqual(target("new_claim"), .claims("listing"))
+    XCTAssertEqual(target("claim_accepted"), .claims(nil))
+    XCTAssertEqual(target("new_hint"), .hints("listing"))
+    XCTAssertEqual(target("hint_reviewed"), .hints(nil))
+    XCTAssertEqual(target("thanks_requested"), .thanks)
+    XCTAssertEqual(target("moderation_action"), .moderation)
+    XCTAssertEqual(target("points_awarded"), .ledger)
+    XCTAssertEqual(target("announcement", listing: nil), .announcement)
+    let oldEvent = NotificationItem(id: "legacy", type: "new_hint", payload: ["case_id": .string("legacy-id")], createdAt: "")
+    XCTAssertEqual(NotificationTarget(oldEvent), .hints("legacy-id"))
+  }
+
+  @MainActor func testMapCentersOnlyOnValidRecentLocationFixes() throws {
+    let now = Date.now
+    let origin = CLLocationCoordinate2D(latitude: 43.2589, longitude: 76.9497)
+    func fix(_ secondsAgo: Double, accuracy: Double, coordinate: CLLocationCoordinate2D = origin) -> CLLocation {
+      CLLocation(coordinate: coordinate, altitude: 0, horizontalAccuracy: accuracy,
+        verticalAccuracy: -1, timestamp: now.addingTimeInterval(-secondsAgo))
+    }
+    let fresh = fix(1, accuracy: 800) // approximate permission is valid
+    XCTAssertEqual(LocationStore.recentFix(in: [fix(140, accuracy: 1), fresh], now: now), fresh)
+    XCTAssertEqual(LocationStore.recentFix(in: [fresh, fix(0, accuracy: -1)], now: now), fresh)
+    XCTAssertNil(LocationStore.recentFix(in: [fix(140, accuracy: 1), fix(-600, accuracy: 1),
+      fix(0, accuracy: -1), fix(0, accuracy: 1, coordinate: .init(latitude: 93, longitude: 0))], now: now))
+    XCTAssertNil(LocationStore.recentFix(in: [], now: now))
+  }
+
+  func testServerTimestampSupportsUTCOffsetsAndFractionalSeconds() throws {
+    let base = try XCTUnwrap(DateText.date("2026-11-20T11:10:00Z"))
+    XCTAssertEqual(DateText.date("2026-11-20T16:10:00+0500"), base)
+    let fractional = try XCTUnwrap(DateText.date("2026-11-20T16:10:00.123456+05:00"))
+    XCTAssertEqual(fractional.timeIntervalSince(base), 0.123456, accuracy: 0.001)
+    XCTAssertNil(DateText.date("invalid"))
+  }
+
+  func testPageCollectionPreservesFirstSeenOrderAndRejectsRepeatingCursors() async throws {
+    let first = CatalogItem(id: "1", name: "first")
+    let next = CatalogItem(id: "2", name: "second")
+    var cursors: [String?] = []
+    let result = try await Page<CatalogItem>.collect { cursor in
+      cursors.append(cursor)
+      return cursor == nil
+        ? Page(items: [first, first], nextCursor: "second-page", hasMore: true)
+        : Page(items: [first, next], nextCursor: nil, hasMore: false)
+    }
+    XCTAssertEqual(result.items.map(\.id), ["1", "2"])
+    XCTAssertFalse(result.hasMore)
+    XCTAssertNil(result.nextCursor)
+    XCTAssertEqual(cursors, [nil, "second-page"])
+
+    var fetched = 0
+    let prefix = try await Page<CatalogItem>.collect(while: { count, _ in count < 1 }) { _ in
+      fetched += 1
+      return Page(items: [first], nextCursor: "resume", hasMore: true)
+    }
+    XCTAssertEqual(fetched, 1)
+    XCTAssertEqual(prefix.nextCursor, "resume")
+    XCTAssertTrue(prefix.hasMore)
+
+    var count = 0
+    do {
+      _ = try await Page<CatalogItem>.collect { _ in
+        count += 1
+        guard count <= 2 else { throw CancellationError() }
+        return Page(items: [first], nextCursor: "stuck", hasMore: true)
+      }
+      XCTFail("An incomplete collection must not be returned as complete")
+    } catch let error as APIError {
+      XCTAssertEqual(error.code, "invalid_response")
+    }
+    XCTAssertEqual(count, 2)
+  }
+
+  func testAvatarFramingUsesTheSameCropForPreviewAndUpload() {
+    for size in [CGSize(width: 1200, height: 800), CGSize(width: 600, height: 1600)] {
+      var framing = PortraitFraming()
+      framing.zoom = 2
+      let diameter: CGFloat = 250
+      let drag = CGSize(width: 93, height: -141)
+      let preview = framing.crop(in: size, drag: drag, diameter: diameter)
+      framing.finishDrag(drag, in: size, diameter: diameter)
+      let saved = framing.crop(in: size, diameter: 1)
+      XCTAssertEqual(preview.minX, saved.minX, accuracy: 0.0001)
+      XCTAssertEqual(preview.minY, saved.minY, accuracy: 0.0001)
+      XCTAssertEqual(preview.size, saved.size)
+      XCTAssertEqual(saved.width, min(size.width, size.height) / 2)
+      XCTAssertTrue(CGRect(origin: .zero, size: size).contains(saved))
+    }
+  }
+
+  func testAvatarVersionsInOldAndCurrentProfilePayloads() throws {
+    let decoder = APIClient.decoder()
+    let oldUser = Data(#"{"id":"user","onboarding_completed":true,"role":"user","status":"active"}"#.utf8)
+    XCTAssertNil(try decoder.decode(User.self, from: oldUser).avatarVersion)
+    let newUser = Data(#"{"id":"user","onboarding_completed":true,"role":"user","status":"active","avatar_version":"rev2"}"#.utf8)
+    XCTAssertEqual(try decoder.decode(User.self, from: newUser).avatarVersion, "rev2")
+    let publicProfile = try decoder.decode(Record.self, from: newUser)
+    XCTAssertEqual(publicProfile.values["avatar_version"]?.string, "rev2")
+    let oldAuthor = Data(#"{"id":"user","username":"nika"}"#.utf8)
+    XCTAssertNil(try decoder.decode(Author.self, from: oldAuthor).avatarVersion)
+    let author = Data(#"{"id":"user","username":"nika","avatar_version":"rev1"}"#.utf8)
+    XCTAssertEqual(try decoder.decode(Author.self, from: author).avatarVersion, "rev1")
+  }
+
+  func testForegroundNotificationsIgnoreRepeatedAndOlderEvents() throws {
+    func event(_ id: String, _ time: String) -> NotificationItem {
+      NotificationItem(id: id, type: "chat_message", createdAt: time)
+    }
+    var cursor = ForegroundNoticeCursor()
+    let first = event("1", "2026-11-20T09:15:03.250Z")
+    XCTAssertTrue(cursor.advance(to: first))
+    XCTAssertFalse(cursor.advance(to: first))
+    XCTAssertFalse(cursor.advance(to: event("2", "2026-11-20T09:15:02Z")))
+    XCTAssertTrue(cursor.advance(to: event("3", "2026-11-20T09:15:03.250Z")))
+    XCTAssertFalse(cursor.advance(to: first))
+  }
+
   /// Opt-in network smoke: build with the public preview URL, never sends an OTP.
-  func testConfiguredPreviewCatalog() async throws {
+  @MainActor func testConfiguredPreviewCatalog() async throws {
     let base = AppConfiguration.apiURL
     guard base.host == "findudu-preview.onrender.com" else {
       throw XCTSkip("Requires the public preview build configuration")
@@ -29,6 +211,17 @@ final class ContractTests: XCTestCase {
       "/cities/\(city.id)/districts", authenticated: false)
     XCTAssertFalse(districts.items.isEmpty)
     XCTAssertTrue(districts.items.allSatisfy { !$0.id.isEmpty && !$0.name.isEmpty })
+
+    if ProcessInfo.processInfo.environment["NITI_TEST_DUAL_APNS"] == "1" {
+      let client = APIClient.shared
+      let signedIn = try await client.prepareRestore()
+      XCTAssertTrue(signedIn, "Use an already signed-in test device")
+      for environment in ["sandbox", "production"] {
+        let result: Record = try await client.request("/me/devices/status", query: ["environment": environment])
+        XCTAssertTrue(result.values.bool("available"), environment)
+        XCTContext.runActivity(named: "Preview APNs availability — " + environment) { _ in }
+      }
+    }
   }
 
   func testNetworkMessagesDistinguishTimeoutOfflineAndTLS() {
@@ -87,6 +280,56 @@ final class ContractTests: XCTestCase {
       session: URLSession(configuration: config))
   }
 
+  @MainActor func testResponseRefreshSupersedesPaginationAndKeepsVisibleRows() async {
+    let model = ResponseListModel<CatalogItem>()
+    func page(_ names: [String], next: String? = nil) -> Page<CatalogItem> {
+      Page(items: names.map { CatalogItem(id: $0, name: $0) }, nextCursor: next, hasMore: next != nil)
+    }
+    await model.load(more: false) { _ in page(["one"], next: "old") }
+    let started = AsyncStream<Void>.makeStream()
+    let resume = AsyncStream<Void>.makeStream()
+    let older = Task {
+      await model.load(more: true) { cursor in
+        XCTAssertEqual(cursor, "old")
+        started.continuation.finish()
+        for await _ in resume.stream {}
+        return page(["stale"])
+      }
+    }
+    for await _ in started.stream {}
+    await model.load(more: true) { _ in XCTFail("Duplicate next-page request"); return page([]) }
+    await model.load(more: false) { _ in page(["new"], next: "current") }
+    resume.continuation.finish()
+    await older.value
+    XCTAssertEqual(model.items.map(\.id), ["new"])
+    XCTAssertEqual(model.cursor, "current")
+
+    await model.load(more: true) { cursor in
+      XCTAssertEqual(cursor, "current")
+      return page(["new", "two"])
+    }
+    XCTAssertEqual(model.items.map(\.id), ["new", "two"])
+    await model.load(more: false) { cursor in
+      cursor == nil ? page(["three"], next: "next") : page(["two"])
+    }
+    XCTAssertEqual(model.items.map(\.id), ["three", "two"])
+    XCTAssertFalse(model.loading)
+    XCTAssertNil(model.cursor)
+  }
+
+  @MainActor func testResponseListClearsPrivateContentAfterRevocation() async {
+    let model = ResponseListModel<CatalogItem>()
+    await model.load(more: false) { _ in
+      Page(items: [CatalogItem(id: "private", name: "Private")], nextCursor: "next", hasMore: true)
+    }
+    await model.load(more: true) { _ in
+      throw APIError(code: "forbidden", message: "Access revoked", status: 403)
+    }
+    XCTAssertTrue(model.items.isEmpty)
+    XCTAssertNil(model.cursor)
+    XCTAssertNotNil(model.error)
+  }
+
   func testFlexibleRecordPreservesContractKeys() throws {
     let json =
       #"{"current_rank":"Очевидец","confirmed_solved_count":4,"rank_key":"witness","created_at":"2026-11-18T12:00:00Z","details":{"award_count":3,"has_more":true}}"#
@@ -97,6 +340,15 @@ final class ContractTests: XCTestCase {
     XCTAssertEqual(record.values["details"]?.object?.int("award_count"), 3)
     XCTAssertEqual(record.values["details"]?.object?.bool("has_more"), true)
   }
+  func testBookmarkChangeIsObservableWithoutChangingListingRevision() {
+    let initial = StartupFixtures.caseItem()
+    var saved = initial
+    saved.isFollowed = true
+    XCTAssertEqual(initial.id, saved.id)
+    XCTAssertEqual(initial.version, saved.version)
+    XCTAssertNotEqual(initial, saved)
+  }
+
   func testUnknownCategoryAndStatusDoNotGrantActions() throws {
     let json =
       #"{"id":"case-1","public_number":7,"category":"future_category","story":"text","place_label":"Парк","occurred_label":"Вчера","district_id":"district-1","lifecycle":"future_status","moderation_status":"published","is_mine":false,"author":null,"author_display_name":"Аноним","created_at":"2026-11-18T12:00:00Z","version":1}"#
@@ -116,9 +368,13 @@ final class ContractTests: XCTestCase {
   func testChatDecodesActualMessageObject() throws {
     let json =
       #"{"id":"chat-1","case_id":"case-1","case_number":12,"status":"open","last_message":{"id":"message-1","chat_id":"chat-1","sender_id":"user-1","client_message_id":"client-1","seq":3,"body":"Спасибо","created_at":"2026-11-18T12:00:00.000000Z","is_mine":true},"version":1}"#
-    let chat = try APIClient.decoder().decode(ChatItem.self, from: Data(json.utf8))
+    var chat = try APIClient.decoder().decode(ChatItem.self, from: Data(json.utf8))
     XCTAssertEqual(chat.lastMessage?.seq, 3)
-    XCTAssertEqual(chat.displayTitle, "Дело #12")
+    XCTAssertEqual(chat.displayTitle, "Объявление №12")
+    chat.title = "Дело #12"
+    XCTAssertEqual(chat.displayTitle, "Объявление №12")
+    chat.title = "Найдена сумка"
+    XCTAssertEqual(chat.displayTitle, "Найдена сумка")
   }
   func testDraftIsIsolatedByUserAndCanBeRemoved() throws {
     let first = UUID().uuidString
@@ -243,18 +499,41 @@ private final class NetworkContractProtocol: URLProtocol, @unchecked Sendable {
 }
 
 @MainActor final class StartupTests: XCTestCase {
+  func testNativeLaunchScreenCentersTheNitiAssetInBothOrientations() throws {
+    let name = try XCTUnwrap(Bundle.main.object(forInfoDictionaryKey: "UILaunchStoryboardName") as? String)
+    let controller = try XCTUnwrap(UIStoryboard(name: name, bundle: .main).instantiateInitialViewController())
+    let view = try XCTUnwrap(controller.view)
+    let logo = try XCTUnwrap(view.subviews.compactMap { $0 as? UIImageView }.first)
+    let actual = try XCTUnwrap(logo.image)
+    let expected = try XCTUnwrap(UIImage(named: "NitiLogo"))
+    let bounds = CGRect(x: 0, y: 0, width: 57, height: 68)
+    let renderer = UIGraphicsImageRenderer(bounds: bounds)
+    XCTAssertEqual(renderer.pngData { _ in actual.draw(in: bounds) },
+                   renderer.pngData { _ in expected.draw(in: bounds) })
+    for size in [CGSize(width: 393, height: 852), CGSize(width: 852, height: 393)] {
+      view.frame = CGRect(origin: .zero, size: size)
+      view.layoutIfNeeded()
+      XCTAssertEqual(logo.center.x, size.width / 2, accuracy: 0.5)
+      XCTAssertEqual(logo.center.y, size.height / 2, accuracy: 0.5)
+      XCTAssertEqual(logo.bounds.height, 68, accuracy: 0.5)
+    }
+  }
+
   func testSlowRestoreShowsRetryWithoutCancellingOrDuplicatingRefresh() async throws {
     let context = try await makeContext(mode: .slow)
     defer { try? KeychainStore.delete(account: context.account) }
     let state = context.state
+    try await capture(state, name: "startup-centered-logo")
     await state.restore()
     XCTAssertFalse(state.restoring)
     XCTAssertTrue(state.awaitingSession)
     XCTAssertEqual(state.user?.id, "cached-user")
+    XCTAssertTrue(state.startupLoading)
+    try await capture(state, name: "startup-feed-skeleton")
     try await eventually { !state.startupLoading }
     XCTAssertNil(state.startupError, "A pending request is not a completed network failure")
     XCTAssertTrue(state.awaitingSession, "Unverified cache must not open authenticated product UI")
-    try await capture(state, name: "startup-slow-readonly")
+    try await capture(state, name: "startup-slow-retry")
     await state.restore()
     XCTAssertTrue(state.startupLoading)
     try await eventually { !state.startupLoading }
@@ -262,7 +541,9 @@ private final class NetworkContractProtocol: URLProtocol, @unchecked Sendable {
     try await eventually { !state.awaitingSession }
     XCTAssertEqual(state.user?.id, "server-user")
     XCTAssertEqual(state.scope, "product")
-    try await Task.sleep(for: .milliseconds(30))
+    try await eventually {
+      await StartupNetwork.shared.calls(context.host).contains { $0.path == "/v1/cities" }
+    }
     let calls = await StartupNetwork.shared.calls(context.host)
     XCTAssertEqual(calls.filter { $0.path == "/v1/auth/refresh" }.count, 1)
     XCTAssertTrue(calls.contains { $0.path == "/v1/auth/session" })
@@ -291,6 +572,24 @@ private final class NetworkContractProtocol: URLProtocol, @unchecked Sendable {
     XCTAssertEqual(calls.count, 2)
     XCTAssertEqual(calls[0].refreshID, calls[1].refreshID)
     XCTAssertFalse(calls[0].refreshID.isEmpty)
+    try await context.state.clearLocal()
+  }
+
+  func testFirstFeedFailureKeepsLegacyRowsHiddenAndRetryLoadsFreshItems() async throws {
+    let context = try await makeContext(mode: .feedRetry)
+    defer { try? KeychainStore.delete(account: context.account) }
+    try await context.api.install(StartupFixtures.tokens())
+    let model = FeedModel(repository: ProductRepository(api: context.api))
+    await model.load(query: [:])
+    XCTAssertFalse(model.loaded)
+    XCTAssertNotNil(model.error)
+    XCTAssertTrue(model.items.isEmpty)
+    await model.load(query: [:])
+    XCTAssertTrue(model.loaded)
+    XCTAssertNil(model.error)
+    XCTAssertEqual(model.items.map(\.id), ["case-test"])
+    let calls = await StartupNetwork.shared.calls(context.host)
+    XCTAssertEqual(calls.filter { $0.path == "/v1/cases" }.count, 2)
     try await context.state.clearLocal()
   }
 
@@ -475,9 +774,145 @@ private final class NetworkContractProtocol: URLProtocol, @unchecked Sendable {
     }
     try await context.state.clearLocal()
     await route.value
+    XCTAssertNil(context.state.pendingURL)
+    try await context.api.install(StartupFixtures.tokens())
+    await context.state.signedIn(StartupFixtures.tokens())
+    try await eventually { !context.state.awaitingSession }
+    await context.state.consumeLink()
     XCTAssertNil(context.state.linkedCase)
+    try await context.state.clearLocal()
     XCTAssertNil(context.state.user)
     XCTAssertNil(context.state.error)
+  }
+
+  func testNonLostListingLoadsDiscussionWithoutRequestingReturnConfirmation() async throws {
+    let context = try await makeContext(mode: .witnessDiscussion)
+    defer { try? KeychainStore.delete(account: context.account) }
+    try await context.api.install(StartupFixtures.tokens())
+    let model = CaseDetailModel(repository: ProductRepository(api: context.api))
+    await model.load("case-test")
+    XCTAssertEqual(model.comments.map(\.id), ["current"])
+    XCTAssertNil(model.error)
+    let calls = await StartupNetwork.shared.calls(context.host)
+    XCTAssertFalse(calls.contains { $0.path.hasSuffix("/resolution") })
+  }
+
+  func testReconnectDuringInflightFeedLoadRunsOneCatchup() async throws {
+    let context = try await makeContext(mode: .feedCatchup)
+    defer { try? KeychainStore.delete(account: context.account) }
+    try await context.api.install(StartupFixtures.tokens())
+    let model = FeedModel(repository: ProductRepository(api: context.api))
+    let initial = Task { await model.load(query: [:]) }
+    try await eventually {
+      await StartupNetwork.shared.calls(context.host).contains { $0.path == "/v1/cases" }
+    }
+    await model.receive(.reset, query: [:])
+    await model.receive(.reset, query: [:])
+    await initial.value
+    try await eventually { model.items.first?.version == 2 }
+    let calls = await StartupNetwork.shared.calls(context.host)
+    XCTAssertEqual(calls.filter { $0.path == "/v1/cases" }.count, 2)
+    XCTAssertNil(model.error)
+  }
+
+  func testSuccessfulCommentAndReactionSurviveStaleSnapshot() async throws {
+    let context = try await makeContext(mode: .commentMutationRace)
+    defer { try? KeychainStore.delete(account: context.account) }
+    try await context.api.install(StartupFixtures.tokens())
+    let model = CaseDetailModel(repository: ProductRepository(api: context.api))
+    let loading = Task { await model.load("case-test") }
+    try await eventually {
+      await StartupNetwork.shared.calls(context.host).contains { $0.path.hasSuffix("/comments") }
+    }
+    let own = CommentItem(id: "created", body: "Новый комментарий", createdAt: "2026-12-11T07:00:00Z")
+    let updated = CommentItem(id: "current", body: "Актуальный текст", createdAt: "2026-11-20T12:00:00Z")
+    model.acceptCommitted(own)
+    model.acceptCommitted(updated)
+    XCTAssertEqual(model.comments.map(\.id), ["created", "current"])
+    await loading.value
+    XCTAssertEqual(model.comments.map(\.id), ["created", "current"])
+    XCTAssertEqual(model.comments.last?.body, "Актуальный текст")
+    XCTAssertNil(model.error)
+  }
+
+  func testCommentReloadSupersedesAnInflightPageAndPreventsDoubleAppend() async throws {
+    let context = try await makeContext(mode: .commentPages)
+    defer { try? KeychainStore.delete(account: context.account) }
+    try await context.api.install(StartupFixtures.tokens())
+    let model = CaseDetailModel(repository: ProductRepository(api: context.api))
+    let id = "case-test"
+    await model.load(id)
+    XCTAssertEqual(model.comments.map(\.id), ["current"])
+    XCTAssertEqual(model.commentCursor, "old-page")
+    let oldPage = Task { await model.loadMoreComments(id) }
+    try await eventually {
+      await StartupNetwork.shared.calls(context.host).contains { $0.cursor == "old-page" }
+    }
+    await model.loadMoreComments(id)
+    await model.load(id)
+    await oldPage.value
+    XCTAssertEqual(model.comments.map(\.id), ["current"])
+    XCTAssertEqual(model.commentCursor, "new-page")
+    await model.loadMoreComments(id)
+    XCTAssertEqual(model.comments.map(\.id), ["current", "next"])
+    XCTAssertNil(model.commentCursor)
+    // A subsequent refresh should also retain the number of already visible comments.
+    await model.load(id)
+    XCTAssertEqual(model.comments.map(\.id), ["current", "next"])
+    let calls = await StartupNetwork.shared.calls(context.host)
+    XCTAssertEqual(calls.filter { $0.cursor == "old-page" }.count, 1)
+    XCTAssertNil(model.error)
+    try await context.api.clear()
+  }
+
+  func testConfirmedAndOfflineLogoutBothRemoveOnlyLocalSession() async throws {
+    for offline in [false, true] {
+      let context = try await makeContext(mode: offline ? .offline : .singleFlight)
+      defer { try? KeychainStore.delete(account: context.account) }
+      try await context.api.install(StartupFixtures.tokens())
+      await context.state.signOut(all: true)
+      XCTAssertNil(context.state.user)
+      XCTAssertNil(try KeychainStore.read(account: context.account))
+      XCTAssertEqual(context.state.error != nil, offline)
+    }
+  }
+
+  func testLogoutReturningAfterSignInPreservesReplacementSession() async throws {
+    let context = try await makeContext(mode: .singleFlight)
+    defer { try? KeychainStore.delete(account: context.account) }
+    try await context.api.install(StartupFixtures.tokens(access: "old-access", refresh: "old-refresh"))
+    let logout = Task { await context.state.signOut(all: true) }
+    try await eventually {
+      await StartupNetwork.shared.calls(context.host).contains { $0.path == "/v1/auth/logout-all" }
+    }
+    let replacement = StartupFixtures.tokens(access: "new-access", refresh: "new-refresh")
+    try await context.api.install(replacement)
+    await context.state.signedIn(replacement)
+    await logout.value
+    XCTAssertEqual(context.state.user?.id, replacement.user.id)
+    XCTAssertNil(context.state.error)
+    XCTAssertTrue(try XCTUnwrap(KeychainStore.read(account: context.account)).contains("new-refresh"))
+    try await context.state.clearLocal()
+  }
+
+  func testStaleRestrictedResponseDoesNotAnnouncePolicyChange() async throws {
+    let context = try await makeContext(mode: .singleFlight)
+    defer { try? KeychainStore.delete(account: context.account) }
+    try await context.api.install(StartupFixtures.tokens())
+    let stale = expectation(description: "No policy notification from an older session")
+    stale.isInverted = true
+    let observer = NotificationCenter.default.addObserver(forName: .termsRequired, object: nil, queue: nil) { _ in
+      stale.fulfill()
+    }
+    defer { NotificationCenter.default.removeObserver(observer) }
+    let pending = Task { try? await context.api.request("/restricted") as Record }
+    try await eventually {
+      await StartupNetwork.shared.calls(context.host).contains { $0.path == "/v1/restricted" }
+    }
+    try await context.api.install(StartupFixtures.tokens(access: "new-access", refresh: "new-refresh"))
+    _ = await pending.value
+    await fulfillment(of: [stale], timeout: 0.05)
+    try await context.state.clearLocal()
   }
 
   func testExpiredNotificationFromOldGenerationCannotClearNewSignIn() async throws {
@@ -504,7 +939,7 @@ private final class NetworkContractProtocol: URLProtocol, @unchecked Sendable {
     XCTAssertEqual(context.state.startupError, "Нет соединения с интернетом")
     XCTAssertTrue(context.state.awaitingSession)
     XCTAssertNotNil(try KeychainStore.read(account: context.account))
-    try await capture(context.state, name: "startup-offline-readonly-retry")
+    try await capture(context.state, name: "startup-offline-retry")
     try await context.state.clearLocal()
   }
 
@@ -528,15 +963,15 @@ private final class NetworkContractProtocol: URLProtocol, @unchecked Sendable {
       keychainAccount: account)
     try KeychainStore.save("original-refresh", account: account)
     CacheStore.save(StartupFixtures.user(id: "cached-user"), key: cacheKey)
-    CacheStore.save([StartupFixtures.caseItem], key: "feed-cached-user")
+    CacheStore.save([StartupFixtures.caseItem()], key: "feed-cached-user")
     let state = AppState(
       api: api, accountCacheKey: cacheKey, deletionReceiptKey: "receipt-" + id,
-      startupWait: .milliseconds(35))
+      startupWait: .milliseconds(220))
     return Context(state: state, api: api, account: account, cacheKey: cacheKey, host: host)
   }
-  private func eventually(_ condition: @MainActor () -> Bool) async throws {
+  private func eventually(_ condition: @MainActor () async -> Bool) async throws {
     for _ in 0..<200 {
-      if condition() { return }
+      if await condition() { return }
       try await Task.sleep(for: .milliseconds(10))
     }
     XCTFail("Expected startup transition within the test deadline")
@@ -564,9 +999,9 @@ private final class NetworkContractProtocol: URLProtocol, @unchecked Sendable {
 }
 
 private enum StartupFixtures {
-  static var caseItem: CaseItem {
+  static func caseItem(category: String = "lost") -> CaseItem {
     let data = Data(
-      #"{"id":"case-test","public_number":42,"category":"lost","story":"Потерян синий рюкзак возле парка. Внутри блокнот и зонт.","place_label":"Парк","occurred_label":"Вчера","district_id":"test-district","lifecycle":"open","moderation_status":"published","is_mine":false,"author":null,"author_display_name":"Участник","created_at":"2026-11-18T12:00:00Z","version":1}"#
+      #"{"id":"case-test","public_number":42,"category":"\#(category)","story":"Потерян синий рюкзак возле парка. Внутри блокнот и зонт.","place_label":"Парк","occurred_label":"Вчера","district_id":"test-district","lifecycle":"open","moderation_status":"published","is_mine":false,"author":null,"author_display_name":"Участник","created_at":"2026-11-18T12:00:00Z","version":1}"#
         .utf8)
     return try! APIClient.decoder().decode(CaseItem.self, from: data)
   }
@@ -595,10 +1030,11 @@ private actor StartupNetwork {
   static let shared = StartupNetwork()
   enum Mode: Sendable {
     case slow, unavailable, expired, limited, singleFlight, lateUnauthorized, slowPolicy,
-      sessionUnavailable, staggeredUnauthorized, offline
+      sessionUnavailable, staggeredUnauthorized, offline, commentPages, commentMutationRace, witnessDiscussion, feedRetry, feedCatchup
   }
   struct Call: Sendable {
     let path: String
+    let cursor: String?
     let refreshID: String
     let authorization: String
   }
@@ -617,10 +1053,41 @@ private actor StartupNetwork {
     records[host] = []
   }
   func calls(_ host: String) -> [Call] { records[host] ?? [] }
-  func response(host: String, path: String, refreshID: String, authorization: String) -> Response {
+  func response(host: String, path: String, cursor: String?, refreshID: String, authorization: String) -> Response {
     records[host, default: []].append(
-      Call(path: path, refreshID: refreshID, authorization: authorization))
+      Call(path: path, cursor: cursor, refreshID: refreshID, authorization: authorization))
     let mode = modes[host] ?? .unavailable
+    if mode == .feedCatchup && path == "/v1/cases" {
+      var item = StartupFixtures.caseItem()
+      item.version = records[host, default: []].filter { $0.path == path }.count
+      return Response(status: 200,
+        body: StartupFixtures.data(Page(items: [item], nextCursor: nil, hasMore: false)),
+        delay: .milliseconds(200))
+    }
+    if mode == .feedRetry && path == "/v1/cases" {
+      let attempts = records[host, default: []].filter { $0.path == path }.count
+      if attempts == 1 { return Response(status: 503, body: Data(), delay: .zero) }
+      let page = Page(items: [StartupFixtures.caseItem()], nextCursor: nil, hasMore: false)
+      return Response(status: 200, body: StartupFixtures.data(page), delay: .zero)
+    }
+    if mode == .commentPages || mode == .commentMutationRace || mode == .witnessDiscussion {
+      if path == "/v1/cases/case-test" {
+        let item = StartupFixtures.caseItem(category: mode == .witnessDiscussion ? "witnesses" : "lost")
+        return Response(status: 200, body: StartupFixtures.data(item), delay: .zero)
+      }
+      if path == "/v1/cases/case-test/resolution" {
+        return Response(status: 404, body: Data(), delay: .zero)
+      }
+      if path == "/v1/cases/case-test/comments" {
+        let indexes = records[host, default: []].filter { $0.path == path && $0.cursor == nil }.count
+        let next = cursor == nil ? (indexes == 1 ? "old-page" : "new-page") : nil
+        let ids = cursor == nil ? ["current"] : (cursor == "old-page" ? ["stale"] : ["current", "next", "next"])
+        let page = Page(
+          items: ids.map { CommentItem(id: $0, body: $0, createdAt: "2026-11-20T12:00:00Z") },
+          nextCursor: next, hasMore: next != nil)
+        return Response(status: 200, body: StartupFixtures.data(page), delay: cursor == "old-page" || mode == .commentMutationRace ? .milliseconds(300) : .zero)
+      }
+    }
     if path == "/v1/auth/refresh" {
       if mode == .offline {
         return Response(
@@ -656,9 +1123,18 @@ private actor StartupNetwork {
             termsVersion: mode == .slowPolicy ? "2027-01-01" : "2026-11-18")),
         delay: mode == .slowPolicy ? .milliseconds(500) : .milliseconds(80))
     }
+    if path == "/v1/auth/logout-all" {
+      if mode == .offline {
+        return Response(status: 0, body: Data(), delay: .zero, transportError: .notConnectedToInternet)
+      }
+      return Response(status: 204, body: Data(), delay: .milliseconds(220))
+    }
+    if path == "/v1/restricted" {
+      return Response(status: 403, body: Data(#"{"error":{"code":"terms_required"}}"#.utf8), delay: .milliseconds(220))
+    }
     if path == "/v1/cases/by-number/42" {
       return Response(
-        status: 200, body: StartupFixtures.data(StartupFixtures.caseItem), delay: .milliseconds(180)
+        status: 200, body: StartupFixtures.data(StartupFixtures.caseItem()), delay: .milliseconds(180)
       )
     }
     if path == "/v1/invitations/resolve" {
@@ -696,8 +1172,9 @@ private final class StartupProtocol: URLProtocol, @unchecked Sendable {
     let authorization = request.value(forHTTPHeaderField: "Authorization") ?? ""
     let refreshID = input["refresh_request_id"] ?? ""
     work = Task { @Sendable [self, url, authorization, refreshID] in
+      let cursor = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "cursor" }?.value
       let response = await StartupNetwork.shared.response(
-        host: url.host ?? "", path: url.path, refreshID: refreshID,
+        host: url.host ?? "", path: url.path, cursor: cursor, refreshID: refreshID,
         authorization: authorization)
       do { try await Task.sleep(for: response.delay) } catch { return }
       guard !Task.isCancelled else { return }

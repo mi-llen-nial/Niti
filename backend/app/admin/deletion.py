@@ -165,6 +165,9 @@ async def purge_account(db, job):
         .where(or_(a.OutboxJob.user_id == uid, a.OutboxJob.reference_id.in_(challenge_ids)))
         .values(payload_cipher=None)
     )
+    erased_comments = select(p.Comment.id).where(or_(p.Comment.author_id == uid, p.Comment.case_id.in_(case_ids)))
+    for interaction in (p.CommentReaction, p.CommentBookmark):
+        await db.execute(delete(interaction).where(or_(interaction.user_id == uid, interaction.comment_id.in_(erased_comments))))
     await db.execute(delete(p.ProductIdempotency).where(p.ProductIdempotency.actor_id == uid))
     await db.execute(
         delete(p.CheckProof).where(or_(p.CheckProof.user_id == uid, p.CheckProof.case_id.in_(case_ids)))
@@ -188,7 +191,7 @@ async def purge_account(db, job):
     await db.execute(
         update(p.Comment)
         .where(p.Comment.author_id == uid)
-        .values(body="", moderation_status="removed", deleted_at=now)
+        .values(body="", photos=None, photo_count=0, moderation_status="removed", deleted_at=now)
     )
     await db.execute(update(p.Hint).where(p.Hint.id.in_(hint_ids)).values(body=encrypt(""), removed_at=now))
     await db.execute(update(p.Claim).where(p.Claim.id.in_(claim_ids)).values(context=encrypt("")))
@@ -197,7 +200,9 @@ async def purge_account(db, job):
         .where(p.Claim.id.in_(claim_ids), p.Claim.status == "pending")
         .values(status="invalidated", invalidation_reason="account_deleted")
     )
-    await db.execute(update(p.Message).where(p.Message.sender_id == uid).values(body=None, deleted_at=now))
+    await db.execute(
+        update(p.Message).where(p.Message.sender_id == uid).values(body=None, initial_body_hash=None, deleted_at=now)
+    )
     await db.execute(
         update(p.Thanks)
         .where(or_(p.Thanks.from_user_id == uid, p.Thanks.to_user_id == uid, p.Thanks.case_id.in_(case_ids)))
@@ -239,6 +244,7 @@ async def purge_account(db, job):
     )
     await db.execute(update(AuditEntry).where(AuditEntry.actor_id == uid).values(actor_id=None))
     user.email = user.username = None
+    user.avatar_image = user.avatar_version = None
     user.password_hash = None
     user.city_id = user.district_id = None
     user.terms_version = None

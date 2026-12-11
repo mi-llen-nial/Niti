@@ -27,14 +27,11 @@ struct AuthView: View {
   var body: some View {
     NavigationStack {
       ScrollView {
-        VStack(alignment: .leading, spacing: 28) {
-          Brand(size: 46).padding(.top, 48)
+        VStack(alignment: .leading, spacing: started ? 18 : 28) {
+          Brand(size: started ? 32 : 46, showsName: true)
+            .padding(.top, started ? 12 : 30)
           if !started {
             WelcomeGuide()
-            Button("Продолжить с почтой") {
-              started = true
-              focused = .email
-            }.buttonStyle(PrimaryButtonStyle())
           } else if let challenge {
             Text("Код из письма").font(.largeTitle.bold())
             Text(maskedEmail).font(.subheadline).foregroundStyle(.secondary)
@@ -55,7 +52,7 @@ struct AuthView: View {
             Button {
               Task { await verify() }
             } label: {
-              if busy { ProgressView().tint(.white) } else { Text("Войти") }
+              if busy { ProgressView().tint(.secondary) } else { Text("Войти") }
             }.buttonStyle(PrimaryButtonStyle()).disabled(code.count != 6 || busy)
               .accessibilityIdentifier("verifyButton")
             TimelineView(.periodic(from: .now, by: 1)) { context in
@@ -103,28 +100,47 @@ struct AuthView: View {
               Button {
                 Task { await signInWithPassword() }
               } label: {
-                if busy { ProgressView().tint(.white) } else { Text("Войти") }
+                if busy { ProgressView().tint(.secondary) } else { Text("Войти") }
               }.buttonStyle(PrimaryButtonStyle()).disabled(!canSignIn)
                 .accessibilityIdentifier("passwordSignInButton")
             } else {
               Button {
                 Task { await request() }
               } label: {
-                if busy { ProgressView().tint(.white) } else { Text("Получить код") }
+                if busy { ProgressView().tint(.secondary) } else { Text("Получить код") }
               }.buttonStyle(PrimaryButtonStyle()).disabled(!normalizedEmail.contains("@") || busy)
                 .accessibilityIdentifier("requestCodeButton")
             }
             passwordSwitch
           }
-          HStack(spacing: 16) {
-            Link("Правила", destination: AppConfiguration.webURL.appendingPathComponent("terms"))
-            Link(
-              "Конфиденциальность",
-              destination: AppConfiguration.webURL.appendingPathComponent("privacy"))
-          }.font(.caption).foregroundStyle(.secondary).padding(.top, 8)
+          if started { legalLinks }
         }.padding(24).frame(maxWidth: 520, alignment: .leading).frame(maxWidth: .infinity)
       }
+      .fixedActionFooter {
+        if !started {
+          VStack(spacing: 12) {
+            Button("Продолжить с почтой") {
+              started = true
+              focused = .email
+            }.buttonStyle(PrimaryButtonStyle())
+            legalLinks
+          }.padding(.horizontal, 24).padding(.vertical, 12)
+            .frame(maxWidth: 520).frame(maxWidth: .infinity).background(Palette.background)
+        }
+      }
       .scrollDismissesKeyboard(.interactively)
+      .toolbar {
+        if started && challenge == nil {
+          RoundToolbarItem(placement: .topBarLeading) {
+            ToolbarIconButton(label: "Назад", symbol: "chevron.backward") {
+              focused = nil
+              password = ""
+              error = nil
+              started = false
+            }.disabled(busy)
+          }
+        }
+      }
       .onChange(of: email) { _, _ in
         requestKey = UUID().uuidString
         passwordKey = UUID().uuidString
@@ -143,6 +159,14 @@ struct AuthView: View {
       }
     }
   }
+  private var legalLinks: some View {
+    HStack(spacing: 16) {
+      Link("Правила", destination: AppConfiguration.webURL.appendingPathComponent("terms"))
+      Link(
+        "Конфиденциальность",
+        destination: AppConfiguration.webURL.appendingPathComponent("privacy"))
+    }.font(.caption).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .center)
+  }
   private var passwordSwitch: some View {
     Button(passwordMode ? "Войти по коду" : "Войти с паролем") {
       passwordMode.toggle()
@@ -151,7 +175,7 @@ struct AuthView: View {
       password = ""
       error = nil
       focused = passwordMode && !email.isEmpty ? .password : .email
-    }.font(.subheadline.weight(.medium)).frame(minHeight: 44)
+    }.font(.subheadline.weight(.medium)).foregroundStyle(.primary).frame(minHeight: 44)
       .disabled(busy).accessibilityIdentifier("authMethodSwitch")
   }
   private var maskedEmail: String {
@@ -200,8 +224,13 @@ struct AuthView: View {
 
 struct OnboardingProfileView: View {
   @Environment(AppState.self) private var state
+  @Environment(\.scenePhase) private var scenePhase
+  @State private var location = LocationStore()
   @State private var username = ""
   @State private var district = ""
+  @State private var city = ""
+  @State private var choices: [CatalogItem] = []
+  @State private var catalogError: String?
   @State private var adult = false
   @State private var terms = false
   @State private var available: Bool?
@@ -209,70 +238,116 @@ struct OnboardingProfileView: View {
   @State private var error: String?
   var body: some View {
     NavigationStack {
-      Form {
-        Section {
-          TextField("Ник", text: $username).textInputAutocapitalization(.never)
-            .autocorrectionDisabled().accessibilityIdentifier("usernameField")
-          if let available {
-            Text(available ? "Ник свободен" : "Ник занят").font(.caption).foregroundStyle(
-              available ? .green : .red)
+      ScrollView {
+        VStack(alignment: .leading, spacing: 20) {
+          VStack(alignment: .leading, spacing: 7) {
+            Text("Ник").font(.headline)
+            TextField("Имя в Niti", text: $username).textInputAutocapitalization(.never)
+              .autocorrectionDisabled().inputStyle().accessibilityIdentifier("usernameField")
+            if let available {
+              Text(available ? "Ник свободен" : "Ник занят").font(.caption)
+                .foregroundStyle(available ? Color.secondary : Color.red)
+            }
           }
-          LabeledContent("Город", value: state.cities.first?.name ?? "Алматы")
-          Picker("Район", selection: $district) {
-            Text("Выбрать").tag("")
-            ForEach(state.districts) { Text($0.name).tag($0.id) }
-          }.accessibilityIdentifier("onboardingDistrict")
-        }
-        Section {
-          Toggle("Мне исполнилось 18 лет", isOn: $adult).accessibilityIdentifier("adultToggle")
-          Toggle("Принимаю правила", isOn: $terms).accessibilityIdentifier("termsToggle")
-          Link(
-            "Правила сообщества",
-            destination: AppConfiguration.webURL.appendingPathComponent("terms"))
-        }
-        if let error { Section { ErrorNotice(message: error) } }
-        Section {
+          VStack(alignment: .leading, spacing: 0) {
+            Divider()
+            LabeledContent("Город") {
+              Picker("Город", selection: $city) {
+                ForEach(state.cities) { Text($0.name).tag($0.id) }
+              }.labelsHidden().accessibilityIdentifier("onboardingCity")
+            }.frame(minHeight: 50)
+            Divider()
+            HStack {
+              Text("Район")
+              Spacer()
+              Picker("Район", selection: $district) {
+                Text("Выбрать").tag("")
+                ForEach(choices) { Text($0.name).tag($0.id) }
+              }.pickerStyle(.menu).accessibilityIdentifier("onboardingDistrict")
+            }.frame(minHeight: 50)
+            Divider()
+          }
+          VStack(alignment: .leading, spacing: 12) {
+            Toggle("Мне исполнилось 18 лет", isOn: $adult).accessibilityIdentifier("adultToggle")
+            Toggle("Принимаю правила", isOn: $terms).accessibilityIdentifier("termsToggle")
+            Link(
+              "Правила сообщества",
+              destination: AppConfiguration.webURL.appendingPathComponent("terms")
+            )
+            .font(.subheadline).frame(minHeight: 44)
+          }
+          if let catalogError {
+            ErrorNotice(message: catalogError) { Task { await loadDistricts() } }
+          }
+          if let error { ErrorNotice(message: error) }
           Button {
             Task { await submit() }
           } label: {
-            if busy { ProgressView() } else { Text("Продолжить").frame(maxWidth: .infinity) }
-          }.disabled(
-            !adult || !terms || district.isEmpty || username.count < 3 || available == false || busy
-          ).accessibilityIdentifier("finishOnboardingButton")
+            if busy { ProgressView().tint(.secondary) } else { Text("Продолжить") }
+          }.buttonStyle(PrimaryButtonStyle())
+            .disabled(
+              !adult || !terms || district.isEmpty || username.count < 3 || available == false
+                || busy
+            )
+            .accessibilityIdentifier("finishOnboardingButton")
+        }.padding(22).frame(maxWidth: 520).frame(maxWidth: .infinity)
+      }.scrollDismissesKeyboard(.interactively)
+        .navigationTitle("Ваш профиль")
+        .task(id: scenePhase) {
+          guard scenePhase == .active else { return }
+          location.requestOnboardingPermission()
         }
-      }
-      .navigationTitle("Ваш профиль")
-      .toolbar {
-        ToolbarItem(placement: .topBarTrailing) {
-          Button("Выйти") { Task { await state.signOut() } }
+        .toolbar {
+          ToolbarItem(placement: .topBarTrailing) {
+            Button("Выйти") { Task { await state.signOut() } }
+          }
         }
-      }
-      .task {
-        if state.cities.isEmpty { await state.loadCatalog() }
-        username = state.user?.username ?? ""
-        district = state.user?.districtId ?? ""
-      }
-      .task(id: username) {
-        guard username.count >= 3 else {
+        .task {
+          if state.cities.isEmpty { await state.loadCatalog() }
+          if username.isEmpty { username = state.user?.username ?? "" }
+          if city.isEmpty { city = state.user?.cityId ?? state.cities.first?.id ?? "" }
+        }
+        .task(id: city) { await loadDistricts() }
+        .task(id: username) {
           available = nil
-          return
+          guard username.count >= 3 else {
+            available = nil
+            return
+          }
+          do {
+            try await Task.sleep(for: .milliseconds(450))
+            let result = try await state.auth.usernameAvailable(username.lowercased())
+            guard !Task.isCancelled else { return }
+            available = result.values.bool("available")
+          } catch { if !(error is CancellationError) { available = nil } }
         }
-        do {
-          try await Task.sleep(for: .milliseconds(450))
-          let result = try await state.auth.usernameAvailable(username.lowercased())
-          available = result.values.bool("available")
-        } catch { if !(error is CancellationError) { available = nil } }
-      }
     }
   }
+  @MainActor private func loadDistricts() async {
+    guard !city.isEmpty else { return }
+    let requested = city
+    choices = []
+    district = ""
+    catalogError = nil
+    do {
+      let available = try await state.auth.districts(city: requested).items
+      guard city == requested, !Task.isCancelled else { return }
+      choices = available
+      district = available.districtID(in: requested, keeping: state.user?.districtId)
+    } catch {
+      if city == requested && !Task.isCancelled { catalogError = userMessage(error) }
+    }
+  }
+
   @MainActor private func submit() async {
-    guard let city = state.cities.first?.id else { return }
+    guard choices.contains(where: { $0.id == district && $0.cityId == city }) else { return }
     busy = true
     defer { busy = false }
     do {
       state.user = try await state.auth.onboard(
         username: username.lowercased(), city: city, district: district,
         termsVersion: state.currentTermsVersion)
+      state.districts = choices
       if let user = state.user { CacheStore.save(user, key: "account") }
       state.scope = "product"
       await state.consumeLink()
@@ -286,31 +361,48 @@ struct UpdatedTermsView: View {
   @State private var busy = false
   @State private var error: String?
   var body: some View {
-    Form {
-      Section {
-        Link("Правила", destination: AppConfiguration.webURL.appendingPathComponent("terms"))
-        Link(
-          "Конфиденциальность",
-          destination: AppConfiguration.webURL.appendingPathComponent("privacy"))
-        Toggle("Принимаю обновленные правила", isOn: $accepted)
-      }
-      if let error { ErrorNotice(message: error) }
-      Button("Продолжить") {
-        Task {
-          guard let user = state.user, let username = user.username,
-            let city = user.cityId, let district = user.districtId
-          else { return }
-          busy = true
-          defer { busy = false }
-          do {
-            state.user = try await state.auth.onboard(
-              username: username, city: city, district: district,
-              termsVersion: state.currentTermsVersion)
-            await state.refreshSession()
-          } catch { self.error = userMessage(error) }
+    ScrollView {
+      VStack(alignment: .leading, spacing: 20) {
+        VStack(spacing: 0) {
+          Divider()
+          termsLink("Правила сообщества", path: "terms")
+          Divider()
+          termsLink("Конфиденциальность", path: "privacy")
+          Divider()
         }
-      }.disabled(!accepted || busy)
-      Button("Выйти") { Task { await state.signOut() } }.disabled(busy)
-    }.navigationTitle("Правила обновились").navigationBarTitleDisplayMode(.inline)
+        Toggle("Принимаю обновленные правила", isOn: $accepted)
+        if let error { ErrorNotice(message: error) }
+        Button("Продолжить") {
+          Task {
+            guard let user = state.user, let username = user.username,
+              let city = user.cityId, let district = user.districtId
+            else { return }
+            busy = true
+            defer { busy = false }
+            do {
+              state.user = try await state.auth.onboard(
+                username: username, city: city, district: district,
+                termsVersion: state.currentTermsVersion)
+              await state.refreshSession()
+            } catch { self.error = userMessage(error) }
+          }
+        }.buttonStyle(PrimaryButtonStyle()).disabled(!accepted || busy)
+      }.padding(20).frame(maxWidth: 520).frame(maxWidth: .infinity)
+    }.navigationTitle("Правила обновились")
+      .toolbar {
+        ToolbarItem(placement: .topBarTrailing) {
+          Button("Выйти") { Task { await state.signOut() } }.disabled(busy)
+        }
+      }
+  }
+
+  private func termsLink(_ title: String, path: String) -> some View {
+    Link(destination: AppConfiguration.webURL.appendingPathComponent(path)) {
+      HStack {
+        Text(title)
+        Spacer()
+        Image(systemName: "arrow.up.right").font(.caption).foregroundStyle(.secondary)
+      }.frame(minHeight: 48)
+    }
   }
 }

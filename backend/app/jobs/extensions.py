@@ -31,6 +31,10 @@ async def handle_job(db, job):
         deletion = await db.get(DeletionJob, job.reference_id)
         if deletion:
             await purge_account(db, deletion)
+    elif job.kind == "announcement_push":
+        from app.integrations.apns import queue_push
+
+        await queue_push(db, job.user_id, job.reference_id)
     elif job.kind == "domain_maintenance":
         await run_maintenance(db)
         await cleanup_moderation(db)

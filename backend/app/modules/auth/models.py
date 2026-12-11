@@ -8,6 +8,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    LargeBinary,
     String,
     Text,
     UniqueConstraint,
@@ -47,6 +48,8 @@ class User(Base):
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
     email: Mapped[str | None] = mapped_column(String(320), unique=True)
     password_hash: Mapped[str | None] = mapped_column(Text)
+    avatar_version: Mapped[UUID | None] = mapped_column(Uuid)
+    avatar_image: Mapped[bytes | None] = mapped_column(LargeBinary, deferred=True)
     username: Mapped[str | None] = mapped_column(String(24), unique=True)
     status: Mapped[str] = mapped_column(String(20), default="active", index=True)
     role: Mapped[str] = mapped_column(String(20), default="user")

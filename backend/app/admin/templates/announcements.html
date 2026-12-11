@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% block title %}Рассылка · Niti{% endblock %}
+{% block nav %}<nav><a href="/admin/updates">Обновления</a>
+<form action="/admin/logout" method="post"><input type="hidden" name="csrf" value="{{ csrf }}">
+<button class="secondary" style="margin:0">Выйти</button></form></nav>{% endblock %}
+{% block content %}
+<h1>Рассылка</h1>
+{% if delivered is not none %}
+<p role="status">Добавлено во «Входящие» · {{ delivered }}</p>
+{% endif %}
+{% if preview_signature %}
+<h2>Предпросмотр</h2>
+<div class="row"><strong>Niti</strong><p>{{ text }}</p></div>
+<p>Аккаунтов с включенными «Новостями Niti» · {{ count }}</p>
+<form method="post" action="/admin/announcements/send">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <input type="hidden" name="operation_id" value="{{ operation_id }}">
+  <input type="hidden" name="text" value="{{ text }}">
+  <input type="hidden" name="preview_signature" value="{{ preview_signature }}">
+  <button type="submit">Отправить подписчикам</button>
+</form>
+{% endif %}
+<form method="post" action="/admin/announcements/preview">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <label for="text">Текст уведомления</label>
+  <textarea id="text" name="text" maxlength="200" required>{{ text|default('') }}</textarea>
+  <p class="meta">До 200 символов. Текст появится во «Входящих» и на экране блокировки у подписчиков, разрешивших push.</p>
+  <button type="submit" class="{% if preview_signature %}secondary{% endif %}">Предпросмотр</button>
+</form>
+{% endblock %}

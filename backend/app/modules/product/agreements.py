@@ -1,3 +1,4 @@
+from .listing_previews import with_listing_previews
 from .dto import ClaimDTO, Page, ResolutionDTO
 from uuid import UUID
 from datetime import timedelta
@@ -21,6 +22,7 @@ from .services import (
     consent_states,
     context_key,
     envelope,
+    expire_claim,
     get_case,
     get_claim,
     idem,
@@ -66,8 +68,7 @@ async def create_claim(
     )
     if existing:
         if existing.status == "pending" and existing.expires_at <= utcnow():
-            existing.status = "expired"
-            existing.version += 1
+            await expire_claim(db, existing)
             await db.flush()
         else:
             raise AppError(409, "claim_exists", "У вас уже есть отклик по этому делу.")
@@ -153,7 +154,7 @@ async def case_claims(
     for row in rows:
         row, _ = await get_claim(db, row.id, user)
         result.append(await claim_dto(db, row, user))
-    return envelope(result, nxt, more)
+    return envelope(await with_listing_previews(db, result, user), nxt, more)
 
 
 @router.get("/me/claims", response_model=Page[ClaimDTO])
@@ -167,12 +168,11 @@ async def own_claims(
         select(Claim)
         .join(Case, Case.id == Claim.case_id)
         .join(User, User.id == Case.owner_user_id)
-        .where(Claim.claimant_id == user.id, User.status.not_in(["deleting", "deleted"]))
+        .where(Claim.claimant_id == user.id, User.status == "active")
     )
     rows, nxt, more = await page(db, Claim, stmt, limit, cursor, context_key(["my-claims", user.id]))
-    return envelope(
-        [await claim_dto(db, (await get_claim(db, r.id, user))[0], user) for r in rows], nxt, more
-    )
+    items = [await claim_dto(db, (await get_claim(db, r.id, user))[0], user) for r in rows]
+    return envelope(await with_listing_previews(db, items, user), nxt, more)
 
 
 @router.get("/claims/{claim_id}", response_model=ClaimDTO)
@@ -180,7 +180,8 @@ async def claim_detail(
     claim_id: UUID, db: AsyncSession = Depends(get_db, scope="function"), user: User = Depends(current_user)
 ):
     row, _ = await get_claim(db, claim_id, user)
-    return await claim_dto(db, row, user)
+    (item,) = await with_listing_previews(db, [await claim_dto(db, row, user)], user)
+    return item
 
 
 @router.post("/claims/{claim_id}/accept", response_model=ClaimDTO)
@@ -208,10 +209,6 @@ async def accept_claim(
         raise AppError(409, "claim_unavailable", "Отклик больше не доступен для принятия.")
     if await blocked(db, user.id, row.claimant_id):
         raise AppError(409, "contact_closed", "Общение прекращено.")
-    if c.category != "witnesses" and await db.scalar(
-        select(Claim.id).where(Claim.case_id == c.id, Claim.status == "accepted", Claim.id != row.id).limit(1)
-    ):
-        raise AppError(409, "accepted_claim_exists", "В этом деле уже принят другой отклик.")
     if data.grant_contact and not row.desired_contact:
         raise AppError(409, "contact_declined", "Участник не хочет контакта.")
     row.status = "accepted"

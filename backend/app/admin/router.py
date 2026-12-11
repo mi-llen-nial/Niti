@@ -39,6 +39,7 @@ from .schemas import (
     VoteInput,
     Page,
     ReportOut,
+    OwnReportOut,
     ActionOut,
     AppealCreated,
     AppealOut,
@@ -83,7 +84,7 @@ async def create_report(
     return service.report_dto(row)
 
 
-@router.get("/v1/me/reports", response_model=Page[ReportOut])
+@router.get("/v1/me/reports", response_model=Page[OwnReportOut])
 async def my_reports(
     user: User = Depends(current_user),
     db: AsyncSession = Depends(get_db, scope="function"),
@@ -93,7 +94,8 @@ async def my_reports(
     rows, next_cursor, more = await domain.page(
         db, Report, select(Report).where(Report.reporter_id == user.id), limit, cursor, f"reports:{user.id}"
     )
-    return domain.envelope([service.report_dto(row) for row in rows], next_cursor, more)
+    items = [{**service.report_dto(row), "details": decrypt(row.details_cipher) if row.details_cipher else None} for row in rows]
+    return domain.envelope(items, next_cursor, more)
 
 
 @router.get("/v1/me/moderation-actions", response_model=Page[ActionOut])
@@ -150,6 +152,7 @@ async def my_appeals(
             {
                 "id": x.id,
                 "moderation_action_id": x.moderation_action_id,
+                "body": decrypt(x.body_cipher) if x.body_cipher else None,
                 "status": x.status,
                 "decision": x.decision,
                 "created_at": x.created_at,
@@ -300,13 +303,17 @@ async def staff_login(request: Request):
     return templates.TemplateResponse(request=request, name="login.html", context={})
 
 
+def can_publish(user: User) -> bool:
+    return user.role == "admin" or str(user.id) == settings.publisher_user_id
+
+
 @router.post("/admin/session")
 async def staff_session(
     request: Request,
     user: User = Depends(current_account),
     db: AsyncSession = Depends(get_db, scope="function"),
 ):
-    if user.status != "active" or user.role not in ("admin", "moderator"):
+    if user.status != "active" or (user.role != "moderator" and not can_publish(user)):
         raise AppError(403, "staff_required", "Доступ только для сотрудников")
     token, csrf = opaque_token(), opaque_token()
     db.add(
@@ -330,7 +337,7 @@ async def staff_session(
     return response
 
 
-async def staff_identity(request: Request, db: AsyncSession = Depends(get_db, scope="function")):
+async def operator_identity(request: Request, db: AsyncSession = Depends(get_db, scope="function")):
     token = request.cookies.get("findudu_staff")
     row = (
         await db.scalar(select(StaffSession).where(StaffSession.token_hash == token_hash(token)))
@@ -344,10 +351,22 @@ async def staff_identity(request: Request, db: AsyncSession = Depends(get_db, sc
         or row.expires_at <= utcnow()
         or not valid_session(auth, user)
         or user.status != "active"
-        or user.role not in ("moderator", "admin")
+        or (user.role != "moderator" and not can_publish(user))
     ):
         raise AppError(401, "staff_session_required", "Войдите через /admin/login")
     request.state.staff_session = row
+    return user
+
+
+async def staff_identity(user: User = Depends(operator_identity)):
+    if user.role not in ("moderator", "admin"):
+        raise AppError(403, "staff_required", "Доступ только для сотрудников модерации")
+    return user
+
+
+async def publisher_identity(user: User = Depends(operator_identity)):
+    if not can_publish(user):
+        raise AppError(403, "publisher_required", "Нет доступа к публикации")
     return user
 
 
@@ -373,11 +392,13 @@ def render(request, name, **context):
 @router.get("/admin", response_class=HTMLResponse)
 async def staff_queue(
     request: Request,
-    staff: User = Depends(staff_identity),
+    staff: User = Depends(operator_identity),
     db: AsyncSession = Depends(get_db, scope="function"),
     report_status: str = Query("active", pattern="^(active|open|in_review|resolved_action_taken|dismissed)$"),
     target_type: str = Query("all", pattern="^(all|case|comment|hint|claim|message|thanks|user)$"),
 ):
+    if staff.role not in ("moderator", "admin"):
+        return RedirectResponse("/admin/announcements", status_code=303)
     report_query = select(Report)
     if report_status == "active":
         report_query = report_query.where(Report.status.in_(("open", "in_review")))
@@ -401,6 +422,8 @@ async def staff_queue(
     return render(
         request,
         "queue.html",
+        staff=staff,
+        can_publish=can_publish(staff),
         reports=reports,
         pending=pending,
         appeals=appeals,
@@ -579,8 +602,14 @@ async def decide_appeal(
     if not 3 <= len(decision) <= 500:
         raise AppError(422, "decision_required", "Укажите решение")
     domain.public_policy({"decision": decision})
-    original = await db.get(ModerationAction, row.moderation_action_id)
-    if form.get("outcome") == "overturn":
+    outcome = form.get("outcome")
+    if outcome not in ("uphold", "overturn"):
+        raise AppError(422, "invalid_outcome", "Выберите решение по апелляции")
+    if outcome == "overturn":
+        original = await db.get(ModerationAction, row.moderation_action_id)
+        operation_id = form.get("operation_id")
+        if not isinstance(operation_id, str) or not operation_id.strip():
+            raise AppError(422, "invalid_form", "Обновите страницу и повторите действие")
         inverse = {
             "ban": "unban",
             "remove": "restore",
@@ -599,7 +628,7 @@ async def decide_appeal(
                 target_type="user",
                 target_id=original.affected_user_id,
                 reason=decision,
-                request_key=str(form["operation_id"]),
+                request_key=operation_id,
             )
         elif original.action == "penalty":
             base = await db.scalar(
@@ -616,7 +645,7 @@ async def decide_appeal(
                 target_type="ledger",
                 target_id=base.id,
                 reason=decision,
-                request_key=str(form["operation_id"]),
+                request_key=operation_id,
             )
         elif original.action == "confirm_abuse":
             hint = await db.get(p.Hint, original.target_id)
@@ -630,7 +659,7 @@ async def decide_appeal(
                 target_type="hint",
                 target_id=hint.id,
                 reason=decision,
-                request_key=str(form["operation_id"]),
+                request_key=operation_id,
                 changes={},
             )
             db.add(action)
@@ -653,7 +682,7 @@ async def decide_appeal(
                 target_type=original.target_type,
                 target_id=original.target_id,
                 reason=decision,
-                request_key=str(form["operation_id"]),
+                request_key=operation_id,
                 expected_version=getattr(target, "version", None),
             )
         else:
@@ -674,7 +703,7 @@ async def decide_appeal(
 @router.post("/admin/logout")
 async def staff_logout(
     request: Request,
-    staff: User = Depends(staff_identity),
+    staff: User = Depends(operator_identity),
     db: AsyncSession = Depends(get_db, scope="function"),
 ):
     await csrf_form(request)
@@ -737,7 +766,9 @@ async def privacy(request: Request):
 
 
 @router.get("/c/{number}", response_class=HTMLResponse)
-async def case_preview(number: int, request: Request, db: AsyncSession = Depends(get_db, scope="function")):
+async def case_preview(
+    number: int, request: Request, comment: UUID | None = None, db: AsyncSession = Depends(get_db, scope="function"),
+):
     case = await db.scalar(select(p.Case).where(p.Case.public_number == number))
     if not case:
         raise AppError(404, "case_not_found", "Дело недоступно")
@@ -748,7 +779,7 @@ async def case_preview(number: int, request: Request, db: AsyncSession = Depends
         case=case,
         number=number,
         app_store_url=settings.app_store_url,
-        native_url=f"findudu://case/{case.id}",
+        native_url=f"findudu://case/{case.id}" + (f"?comment={comment}" if comment else ""),
         support=settings.support_email,
     )
 

@@ -45,6 +45,10 @@ class ReportOut(BaseModel):
     created_at: datetime
 
 
+class OwnReportOut(ReportOut):
+    details: str | None
+
+
 class ActionOut(BaseModel):
     id: UUID
     action: str
@@ -59,6 +63,7 @@ class AppealCreated(BaseModel):
 
 
 class AppealOut(AppealCreated):
+    body: str | None = None
     moderation_action_id: UUID
     decision: str | None
 

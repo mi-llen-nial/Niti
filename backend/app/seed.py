@@ -21,6 +21,7 @@ from app.modules.product.models import (
     Thanks,
     Comment,
     Follow,
+    Notification,
 )
 from app.modules.product.services import approximate_point, award, maybe_open_chat, lock_domain, close_contact
 from app.modules.product.agreements import finalize_resolution
@@ -99,7 +100,7 @@ async def seed():
         if not city:
             raise RuntimeError("Сначала примените миграции со справочниками")
         districts = (
-            await db.scalars(select(District).where(District.city_id == city.id).order_by(District.name))
+            await db.scalars(select(District).where(District.city_id == city.id, District.id != District.city_id).order_by(District.name))
         ).all()
         if len(districts) != 8:
             raise RuntimeError("Ожидается справочник восьми районов Алматы")
@@ -306,15 +307,25 @@ async def seed():
             )
             db.add(Follow(user_id=users[0].id, case_id=c.id))
         # Independent stable fixtures can be added to an existing development seed.
-        for index, state in ((2, "rejected"), (3, "withdrawn"), (5, "pending")):
-            cid = stable(f"claim:{index}")
+        for index, responder, state in (
+            (2, users[0], "rejected"), (3, users[0], "withdrawn"), (5, users[0], "pending"),
+            # Two independent responders ask about the same set of lost keys.
+            (3, users[1], "pending"), (3, users[7], "pending"),
+        ):
+            cid = stable(f"claim:{index}" if responder == users[0] else f"claim:{index}:{responder.id}")
             c = await db.get(Case, stable(f"case:{index}"))
-            if await db.get(Claim, cid) or c.lifecycle != "open":
+            if c.lifecycle != "open" or await db.get(Claim, cid):
+                continue
+            if state == "pending" and await db.scalar(
+                select(Claim.id).where(
+                    Claim.case_id == c.id, Claim.claimant_id == responder.id, Claim.status.in_(("pending", "accepted"))
+                )
+            ):
                 continue
             cl = Claim(
                 id=cid,
                 case_id=c.id,
-                claimant_id=users[0].id,
+                claimant_id=responder.id,
                 status=state,
                 question_version=c.question_version,
                 check_status="not_configured",
@@ -328,13 +339,13 @@ async def seed():
             db.add_all(
                 [
                     Consent(claim_id=cl.id, actor_id=c.owner_user_id, side="owner", status="unknown"),
-                    Consent(claim_id=cl.id, actor_id=users[0].id, side="claimant", status="granted"),
+                    Consent(claim_id=cl.id, actor_id=responder.id, side="claimant", status="granted"),
                 ]
             )
             await db.flush()
             if state != "pending":
                 await close_contact(
-                    db, c, cl, state, users[0].id if state == "withdrawn" else c.owner_user_id
+                    db, c, cl, state, responder.id if state == "withdrawn" else c.owner_user_id
                 )
         if not await db.get(Hint, stable("hint:2")):
             c = await db.get(Case, stable("case:2"))
@@ -355,6 +366,49 @@ async def seed():
                     is_cold=False,
                 )
             )
+        # Two listings, opposite roles, one conversation in the development inbox.
+        for index, responder, message in (
+            (6, users[7], "Футляр передали на остановке."),
+            (7, users[6], "У кота белые передние лапы."),
+        ):
+            listing = await db.get(Case, stable(f"case:{index}"))
+            if listing.lifecycle != "open" or await db.scalar(select(Claim.id).where(Claim.case_id == listing.id)):
+                continue
+            claim = Claim(
+                id=stable(f"conversation-claim:{index}"), case_id=listing.id,
+                claimant_id=responder.id, status="accepted", check_status="not_configured",
+                question_version=listing.question_version, desired_contact=True,
+                context=encrypt(message), expires_at=utcnow() + timedelta(days=7),
+            )
+            db.add(claim)
+            await db.flush()
+            db.add_all([
+                Consent(claim_id=claim.id, actor_id=listing.owner_user_id, side="owner", status="granted"),
+                Consent(claim_id=claim.id, actor_id=responder.id, side="claimant", status="granted"),
+            ])
+            await db.flush()
+            context = await maybe_open_chat(db, listing, claim)
+            context.last_message_seq = 1
+            db.add(Message(
+                id=stable(f"conversation-message:{index}"), chat_id=context.id, sender_id=responder.id,
+                client_message_id=stable(f"conversation-client:{index}"),
+                seq=1, body=encrypt(message),
+            ))
+            await db.flush()
+        hint_notice_id = stable("notification:hint:2")
+        if not await db.get(Notification, hint_notice_id):
+            db.add(Notification(
+                id=hint_notice_id, recipient_id=users[2].id, type="hint",
+                title="Новая подсказка", source_event="seed:hint:2",
+                case_id=stable("case:2"), entity_id=stable("hint:2"),
+            ))
+        for recipient, key in [(users[0], "announcement"), (users[1], "announcement:timur")]:
+            notice_id = stable("notification:" + key)
+            if not await db.get(Notification, notice_id):
+                db.add(Notification(
+                    id=notice_id, recipient_id=recipient.id, type="announcement",
+                    title="Проверка уведомлений", source_event="seed:" + key,
+                ))
         await db.commit()
         print(
             f"Development fixtures: {len(created)} новых дел, 9 аккаунтов. Вход через обычный email-код в Mailpit."

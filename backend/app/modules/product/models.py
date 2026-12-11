@@ -96,6 +96,10 @@ class Case(Identity, Base):
 
 class Comment(Identity, Base):
     __tablename__ = "comments"
+    __table_args__ = (Index("ix_comments_reply_created", "reply_to_id", "created_at", "id"),)
+    photos: Mapped[list[str] | None] = mapped_column(JSONB(none_as_null=True), deferred=True)
+    photo_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    reply_to_id: Mapped[UUID | None] = mapped_column(ForeignKey("comments.id", ondelete="SET NULL"))
     case_id: Mapped[UUID] = mapped_column(ForeignKey("cases.id"), index=True)
     author_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"))
     body: Mapped[str] = mapped_column(Text)
@@ -104,6 +108,24 @@ class Comment(Identity, Base):
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     helpful_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     version: Mapped[int] = mapped_column(Integer, default=1)
+
+
+class CommentReaction(Base):
+    __tablename__ = "comment_reactions"
+    comment_id: Mapped[UUID] = mapped_column(ForeignKey("comments.id", ondelete="CASCADE"), primary_key=True)
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True, index=True)
+    reaction: Mapped[str] = mapped_column(String(7))
+    __table_args__ = (CheckConstraint("reaction IN ('like','dislike')", name="ck_comment_reactions_value"),)
+
+
+class CommentBookmark(Identity, Base):
+    __tablename__ = "comment_bookmarks"
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    comment_id: Mapped[UUID] = mapped_column(ForeignKey("comments.id", ondelete="CASCADE"))
+    __table_args__ = (
+        UniqueConstraint("user_id", "comment_id"),
+        Index("ix_comment_bookmarks_user_created", "user_id", "created_at", "id"),
+    )
 
 
 class Hint(Identity, Base):
@@ -244,12 +266,14 @@ class Chat(Identity, Base):
     owner_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"), index=True)
     claimant_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"), index=True)
     status: Mapped[str] = mapped_column(String(20), default="open")
+    last_edit_seq: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     last_message_seq: Mapped[int] = mapped_column(Integer, default=0)
     owner_read_seq: Mapped[int] = mapped_column(Integer, default=0)
     claimant_read_seq: Mapped[int] = mapped_column(Integer, default=0)
     version: Mapped[int] = mapped_column(Integer, default=1)
     __table_args__ = (
         UniqueConstraint("case_id", "pair_key"),
+        Index("ix_chats_pair_created", "pair_key", "created_at", "id"),
         CheckConstraint("status IN ('open','closed') AND version > 0", name="ck_chats_status_version"),
         CheckConstraint(
             "last_message_seq >= 0 AND owner_read_seq BETWEEN 0 AND last_message_seq "
@@ -265,11 +289,16 @@ class Message(Identity, Base):
     sender_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"))
     client_message_id: Mapped[UUID] = mapped_column()
     seq: Mapped[int] = mapped_column(Integer)
+    edit_seq: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    edited_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    initial_body_hash: Mapped[str | None] = mapped_column(String(64))
     body: Mapped[str | None] = mapped_column(Text)
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     __table_args__ = (
         UniqueConstraint("sender_id", "client_message_id"),
         UniqueConstraint("chat_id", "seq"),
+        Index("ix_messages_chat_created", "chat_id", "created_at", "id"),
+        Index("ix_messages_chat_edit", "chat_id", "edit_seq", postgresql_where=text("edit_seq > 0")),
         CheckConstraint("seq > 0"),
     )
 

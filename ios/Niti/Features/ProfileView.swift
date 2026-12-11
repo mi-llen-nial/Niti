@@ -3,103 +3,265 @@ import SwiftUI
 import UserNotifications
 
 struct ProfileView: View {
+  @AppStorage("niti.profile.notificationSettingsOffered") private var offeredNotificationSettings = false
+  @State private var showsNotificationSettings = false
+  @Environment(\.scenePhase) private var phase
+  @Environment(\.openURL) private var openURL
   @Environment(AppState.self) private var state
   @Environment(\.dynamicTypeSize) private var typeSize
+  @State private var segment = 0
+  @State private var own = FeedModel()
+  @State private var saved = FeedModel(savedCollection: true)
+  private var model: FeedModel { segment == 0 ? own : saved }
+  private var collection: String { segment == 0 ? "/me/cases" : "/me/followed-cases" }
+  private var location: String? {
+    let city = state.cities.first(where: { $0.id == state.user?.cityId })?.name
+    let district = state.districts.first(where: { $0.id == state.user?.districtId })?.name
+    let parts = [city, district == city ? nil : district].compactMap { $0 }.filter { !$0.isEmpty }
+    return parts.isEmpty ? nil : parts.joined(separator: " · ")
+  }
+
+  var body: some View {
+    GeometryReader { viewport in
+      ScrollView {
+        VStack(alignment: .leading, spacing: 0) {
+          profileHeader
+          if let error = model.error {
+            ErrorNotice(message: error) { Task { await reload() } }.padding()
+          }
+          if model.loading && model.items.isEmpty {
+            ProgressView().frame(maxWidth: .infinity).padding(.top, 42)
+          } else if model.loaded && model.items.isEmpty && model.error == nil {
+            Spacer(minLength: 8)
+            EmptyNotice(
+              title: segment == 0 ? "Объявлений пока нет" : "Нет сохраненных объявлений",
+              symbol: segment == 0 ? "text.below.photo" : "bookmark",
+              action: segment == 0 ? ("Добавить первое объявление", { state.composerPresented = true }) : nil)
+            Spacer(minLength: 8)
+          }
+          LazyVStack(spacing: 0) {
+            ForEach(model.items) { item in
+              CaseRow(item: item, showsActions: true)
+              InsetDivider()
+            }
+            if model.cursor != nil {
+              LoadMoreButton(loading: model.loading) {
+                await model.load(query: [:], collection: collection, reset: false)
+              }
+            }
+          }
+        }
+        .frame(minHeight: viewport.size.height, alignment: .top)
+      }
+    }.background(Palette.background).navigationTitle("").navigationBarTitleDisplayMode(.inline)
+      .toolbar {
+        RoundToolbarItem(placement: .topBarLeading) {
+          NavigationLink {
+            ReputationView()
+          } label: {
+            Image(systemName: "chart.bar.xaxis").foregroundStyle(.primary)
+          }.accessibilityLabel("Репутация")
+        }
+        RoundToolbarItem(placement: .topBarTrailing) {
+          NavigationLink {
+            SettingsView()
+          } label: {
+            Image(systemName: "gearshape").foregroundStyle(.primary)
+          }.accessibilityLabel("Настройки")
+        }
+      }
+      .task(id: state.selectedTab) {
+        guard phase == .active, state.selectedTab == .profile else { return }
+        let push = PushNotifications.shared
+        let status = await push.authorizationStatus()
+        guard !Task.isCancelled, state.selectedTab == .profile else { return }
+        if status == .notDetermined {
+          await push.requestPermission()
+        } else if status == .denied && !offeredNotificationSettings {
+          offeredNotificationSettings = true
+          showsNotificationSettings = true
+        }
+      }
+      .alert("Включить уведомления?", isPresented: $showsNotificationSettings) {
+        Button("Открыть настройки") {
+          if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
+        }
+        Button("Не сейчас", role: .cancel) {}
+      } message: {
+        Text("Разрешите Niti сообщать об откликах и новых сообщениях.")
+      }
+      .onAppear { saved.savedCollectionVisible(true) }
+      .onDisappear { saved.savedCollectionVisible(false) }
+      .task(id: segment) {
+        for await event in state.live.events() {
+          guard !Task.isCancelled else { return }
+          await model.receive(event, query: [:], collection: collection)
+        }
+      }
+      .refreshable {
+        await reload()
+        await state.refreshUser()
+      }
+  }
+  @ViewBuilder private var profileHeader: some View {
+    ProfileIdentity(
+      name: state.user?.username ?? "", subtitle: location, symbol: "mappin",
+      userID: state.user?.id, avatarVersion: state.user?.avatarVersion
+    ).padding(.horizontal, 16).padding(.top, 8)
+    let layout = typeSize.isAccessibilitySize
+      ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
+    layout {
+      NavigationLink {
+        ClaimsView()
+      } label: {
+        action("Мои отклики", symbol: "bubble.left.and.bubble.right")
+      }
+      NavigationLink {
+        HintsView()
+      } label: {
+        action("Мои подсказки", symbol: "lightbulb")
+      }
+    }.buttonStyle(.plain).padding(.horizontal, 16).padding(.top, 18).padding(.bottom, 4)
+    ProfileSections(selection: $segment)
+    if segment == 1 {
+      NavigationLink {
+        SavedCommentsView()
+      } label: {
+        HStack(spacing: 10) {
+          Label("Сохраненные комментарии", systemImage: "text.bubble")
+            .font(.subheadline.weight(.semibold))
+          Spacer()
+          Image(systemName: "chevron.forward").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+        }
+        .padding(.horizontal, 12).frame(minHeight: NitiMetrics.hit)
+        .background(Palette.surface, in: RoundedRectangle(cornerRadius: 14))
+      }
+      .buttonStyle(.plain).padding(.horizontal, NitiMetrics.gutter).padding(.top, 8)
+      .accessibilityIdentifier("openSavedComments")
+    }
+  }
+
+  private func action(_ title: LocalizedStringKey, symbol: String) -> some View {
+    HStack(spacing: 8) {
+      Image(systemName: symbol).font(.system(size: NitiMetrics.secondaryIcon, weight: .medium))
+        .accessibilityHidden(true)
+      Text(title).font(.subheadline.weight(.semibold)).multilineTextAlignment(.center)
+    }
+    .padding(.horizontal, 8).padding(.vertical, 7)
+    .frame(maxWidth: .infinity, minHeight: NitiMetrics.hit)
+    .background(Palette.surface, in: Capsule())
+  }
+  private func reload() async { await model.load(query: [:], collection: collection) }
+}
+
+struct ProfileIdentity: View {
+  let name: String
+  let subtitle: String?
+  let symbol: String
+  var userID: String?
+  var avatarVersion: String?
+  @Environment(\.dynamicTypeSize) private var typeSize
+
+  var body: some View {
+    HStack(alignment: .center, spacing: 14) {
+      VStack(alignment: .leading, spacing: 4) {
+        Text(name).font(.title2.bold()).tracking(-0.5)
+          .fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+        if let subtitle, !subtitle.isEmpty {
+          Label(subtitle, systemImage: symbol)
+            .font(.subheadline).foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+      }.frame(maxWidth: .infinity, alignment: .leading)
+      if !typeSize.isAccessibilitySize {
+        Avatar(name: name, size: 64, userID: userID, avatarVersion: avatarVersion)
+          .accessibilityHidden(true)
+      }
+    }.padding(.vertical, 2)
+  }
+}
+
+private struct ProfileSections: View {
+  @Binding var selection: Int
+  @Environment(\.dynamicTypeSize) private var typeSize
+  private let titles: [LocalizedStringKey] = ["Мои объявления", "Сохраненные"]
+
+  var body: some View {
+    let stacked = typeSize.isAccessibilitySize
+    let layout = stacked ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 0))
+    layout {
+      ForEach(titles.indices, id: \.self) { index in
+        let selected = selection == index
+        Button { selection = index } label: {
+          HStack(spacing: 8) {
+            Text(titles[index])
+              .font(.subheadline.weight(.semibold))
+              .foregroundStyle(selected ? Color.primary : Color.secondary)
+            if stacked && selected {
+              Image(systemName: "checkmark").font(.subheadline.bold()).accessibilityHidden(true)
+            }
+          }
+          .padding(.horizontal, 4).padding(.vertical, 8).frame(minHeight: 44)
+          .overlay(alignment: .bottom) {
+            if selected && !stacked { Rectangle().fill(.primary).frame(height: 2) }
+          }
+          .frame(maxWidth: .infinity, alignment: stacked ? .leading : .center)
+          .contentShape(Rectangle())
+        }.buttonStyle(.plain).accessibilityAddTraits(selected ? .isSelected : [])
+      }
+    }.padding(.horizontal, 16).background(alignment: .bottom) { InsetDivider() }
+  }
+}
+
+private struct ReputationView: View {
   @State private var profile: Record?
   @State private var error: String?
   var body: some View {
     List {
-      Section {
-        VStack(alignment: .leading, spacing: 18) {
-          headerLayout {
-            Avatar(name: state.user?.username ?? "", size: 60)
-            VStack(alignment: .leading, spacing: 4) {
-              Text(state.user?.username ?? "").font(.title2.bold())
-              Text(
-                state.districts.first(where: { $0.id == state.user?.districtId })?.name ?? "Алматы"
-              ).font(.subheadline).foregroundStyle(.secondary)
-            }
-            if !typeSize.isAccessibilitySize { Spacer() }
-          }
-          if let profile {
-            headerLayout {
-              Text(rankTitle(profile.text("current_rank"))).font(.subheadline.weight(.semibold))
-              if !typeSize.isAccessibilitySize { Spacer() }
-              Text("\(profile.number("points")) баллов").font(.subheadline.weight(.semibold))
-                .foregroundStyle(Palette.accent)
-            }
-            if !profile.text("next_rank").isEmpty {
-              ProgressView(
-                value: profile.values["progress"].flatMap {
-                  if case .number(let n) = $0 { return n }
-                  return nil
-                } ?? 0
-              ).tint(Palette.accent)
-            }
-            headerLayout {
-              stat("Раскрытий", value: profile.number("confirmed_solved_count"))
-              stat("Подсказок", value: profile.number("sent_hint_count"))
-              stat("Полезных", value: profile.number("helpful_hint_count"))
-            }
-            if let reputation = profile.values["reputation"]?.int {
-              let reviews = String(localized: "\(profile.number("review_count")) оценок")
-              Text("Полезных подсказок: \(reputation)% · \(reviews)")
-                .font(.caption).foregroundStyle(.secondary)
-            } else {
-              Text("Репутация: недостаточно данных").font(.caption).foregroundStyle(.secondary)
+      if let error { ErrorNotice(message: error) { Task { await load() } } }
+      if let profile {
+        Section {
+          VStack(alignment: .leading, spacing: 8) {
+            Label(rankTitle(profile.text("current_rank")), systemImage: "seal")
+              .font(.headline).foregroundStyle(Palette.accent)
+            Text("\(profile.number("points")) баллов").font(.title.bold())
+            if !profile.text("next_rank").isEmpty,
+              case .number(let progress) = profile.values["progress"]
+            {
+              ProgressView(value: progress).tint(Palette.accent)
+              Text("Следующее звание — \(rankTitle(profile.text("next_rank")))").font(.caption)
+                .foregroundStyle(.secondary)
             }
             if !profile.text("monthly_title").isEmpty {
-              Text(profile.text("monthly_title")).font(.caption.weight(.medium)).foregroundStyle(
-                Palette.accent)
+              Text(profile.text("monthly_title")).font(.subheadline)
             }
-          } else if error == nil {
-            ProgressView()
+          }.padding(.vertical, 6)
+          NavigationLink("Звания и значки") { RankView(profile: profile) }
+          NavigationLink("История баллов") { LedgerView() }
+        }
+        Section("Участие") {
+          LabeledContent(
+            "Подтвержденные раскрытия", value: String(profile.number("confirmed_solved_count")))
+          LabeledContent("Отправленные подсказки", value: String(profile.number("sent_hint_count")))
+          LabeledContent("Полезные подсказки", value: String(profile.number("helpful_hint_count")))
+          if let reputation = profile.values["reputation"]?.int {
+            LabeledContent("Доля полезных подсказок", value: "\(reputation)%")
+            LabeledContent("Оценок", value: String(profile.number("review_count")))
           }
-        }.padding(.vertical, 8)
-      }.listRowSeparator(.hidden)
-      if let error { ErrorNotice(message: error) { Task { await load() } } }
-      Section {
-        NavigationLink {
-          CaseCollectionView(title: "Мои дела", collection: "/me/cases")
-        } label: {
-          Label("Мои дела", systemImage: "doc.text")
         }
-        NavigationLink {
-          HintsView()
-        } label: {
-          Label("Мои подсказки", systemImage: "lightbulb")
-        }
-        NavigationLink {
-          ClaimsView()
-        } label: {
-          Label("Мои отклики", systemImage: "person.crop.circle.badge.checkmark")
-        }
-        NavigationLink {
-          CaseCollectionView(title: "Отслеживаемые", collection: "/me/followed-cases")
-        } label: {
-          Label("Отслеживаемые", systemImage: "bookmark")
-        }
+      } else if error == nil {
+        ProgressView().frame(maxWidth: .infinity)
       }
       Section {
         NavigationLink {
-          RankView(profile: profile)
+          ThanksListView()
         } label: {
-          Label("Звания и значки", systemImage: "seal")
+          Label("Благодарности", systemImage: "heart")
         }
         NavigationLink {
           RankingView()
         } label: {
           Label("Битва районов", systemImage: "chart.bar")
-        }
-        NavigationLink {
-          LedgerView()
-        } label: {
-          Label("История баллов", systemImage: "list.bullet.rectangle")
-        }
-        NavigationLink {
-          ThanksListView()
-        } label: {
-          Label("Благодарности", systemImage: "heart.text.square")
         }
         if ["detective", "inspector", "legend"].contains(profile?.text("rank_key") ?? "") {
           NavigationLink {
@@ -117,35 +279,13 @@ struct ProfileView: View {
           }
         }
       }
-      Section {
-        NavigationLink {
-          SettingsView()
-        } label: {
-          Label("Настройки", systemImage: "gearshape")
-        }
-      }
-    }.listStyle(.insetGrouped).navigationTitle("Профиль").navigationBarTitleDisplayMode(.inline)
-      .task { await load() }.refreshable {
-        await load()
-        await state.refreshUser()
-      }
+    }.listStyle(.insetGrouped).navigationTitle("Репутация").task { await load() }.refreshable { await load() }
   }
-  private var headerLayout: AnyLayout {
-    typeSize.isAccessibilitySize
-      ? AnyLayout(VStackLayout(alignment: .leading, spacing: 14))
-      : AnyLayout(HStackLayout(alignment: .center, spacing: 14))
-  }
-  private func stat(_ label: String, value: Int) -> some View {
-    VStack(alignment: .leading, spacing: 3) {
-      Text("\(value)").font(.title3.bold())
-      Text(label).font(.caption).foregroundStyle(.secondary)
-    }.frame(maxWidth: .infinity, alignment: .leading)
-  }
-  @MainActor private func load() async {
+  private func load() async {
     do {
       profile = try await ProductRepository().progression()
       error = nil
-    } catch { self.error = userMessage(error) }
+    } catch { if !Task.isCancelled { self.error = userMessage(error) } }
   }
 }
 
@@ -183,14 +323,14 @@ struct RankView: View {
             }
           }
         } else {
-          Text("Значков пока нет").foregroundStyle(.secondary)
+          EmptyNotice(title: "Значков пока нет", symbol: "rosette").padding(.vertical, 8)
         }
       }
       Section("Шерлок района") {
         Text("Победитель месячного рейтинга района. Титул действует следующий месяц.").font(
           .subheadline)
       }
-    }.navigationTitle("Звания и значки").navigationBarTitleDisplayMode(.inline)
+    }.listStyle(.insetGrouped).navigationTitle("Звания и значки").navigationBarTitleDisplayMode(.inline)
   }
 }
 
@@ -200,6 +340,7 @@ struct RankingView: View {
   @State private var users: [Record] = []
   @State private var selected = ""
   @State private var month = 0
+  @State private var rankingLoaded = false
   @State private var error: String?
   private var monthKey: String {
     var calendar = Calendar(identifier: .gregorian)
@@ -229,6 +370,9 @@ struct RankingView: View {
       }
       if let error { ErrorNotice(message: error) { Task { await load() } } }
       Section("Районы") {
+        if rankingLoaded && districts.isEmpty && error == nil {
+          EmptyNotice(title: "За этот месяц нет результатов", symbol: "chart.bar")
+        }
         ForEach(districts) { record in
           Button {
             selected = record.text("district_id")
@@ -238,15 +382,16 @@ struct RankingView: View {
               Text("\(record.number("place"))").foregroundStyle(.secondary).frame(width: 24)
               Text(record.text("name")).foregroundStyle(.primary)
               Spacer()
-              Text("\(record.number("score"))").fontWeight(.semibold).foregroundStyle(
-                Palette.accent)
+              Text("\(record.number("score"))").fontWeight(.semibold).foregroundStyle(.primary)
             }
           }.listRowBackground(
             selected == record.text("district_id") ? Palette.accent.opacity(0.06) : nil)
         }
       }
       Section("Участники района") {
-        if users.isEmpty { Text("Пока нет участников в рейтинге").foregroundStyle(.secondary) }
+        if rankingLoaded && users.isEmpty && error == nil && !districts.isEmpty {
+          EmptyNotice(title: "Участников пока нет", symbol: "person.2")
+        }
         ForEach(users) { record in
           HStack {
             Text("\(record.number("place"))").foregroundStyle(.secondary).frame(width: 24)
@@ -262,18 +407,20 @@ struct RankingView: View {
           "При равных баллах учитываются раскрытия за месяц, время достижения результата и стабильный порядок участников."
         ).font(.caption).foregroundStyle(.secondary)
       }
-    }.navigationTitle("Битва районов").navigationBarTitleDisplayMode(.inline).task(id: monthKey) {
+    }.listStyle(.insetGrouped).navigationTitle("Битва районов").navigationBarTitleDisplayMode(.inline).task(id: monthKey) {
       if selected.isEmpty { selected = state.user?.districtId ?? "" }
       await load()
     }.refreshable { await load() }
   }
   @MainActor private func load() async {
+    rankingLoaded = false
     do {
       districts = try await ProductRepository().records(
         "/rankings/districts", query: ["city_id": state.user?.cityId ?? "", "month": monthKey]
       ).items
       error = nil
       await loadUsers()
+      rankingLoaded = true
     } catch { self.error = userMessage(error) }
   }
   @MainActor private func loadUsers() async {
@@ -287,16 +434,10 @@ struct RankingView: View {
 }
 
 struct LedgerView: View {
-  @State private var rows: [Record] = []
-  @State private var cursor: String?
-  @State private var error: String?
+  @State private var records = ProfileRecords("/me/points-ledger")
   var body: some View {
     List {
-      if let error { ErrorNotice(message: error) { Task { await load() } } }
-      if rows.isEmpty && error == nil {
-        EmptyNotice(title: "Начислений пока нет", symbol: "list.bullet.rectangle")
-      }
-      ForEach(rows) { row in
+      ForEach(records.items) { row in
         HStack {
           VStack(alignment: .leading, spacing: 5) {
             Text(reasonTitle(row.text("reason"))).font(.subheadline)
@@ -305,12 +446,14 @@ struct LedgerView: View {
           }
           Spacer()
           Text(row.number("amount").formatted(.number.sign(strategy: .always()))).font(.headline)
-            .foregroundStyle(row.number("amount") >= 0 ? Palette.accent : .red)
+            .foregroundStyle(row.number("amount") >= 0 ? Color.primary : .red)
         }
       }
-      if cursor != nil { Button("Показать еще") { Task { await load(more: true) } } }
-    }.navigationTitle("История баллов").navigationBarTitleDisplayMode(.inline).task { await load() }
-      .refreshable { await load() }
+      ProfileRecordsFooter(records: records)
+    }.listStyle(.insetGrouped)
+      .emptyState(records.isEmpty, title: "Начислений пока нет", symbol: "list.bullet.rectangle")
+      .navigationTitle("История баллов").navigationBarTitleDisplayMode(.inline)
+      .task { await records.load() }.refreshable { await records.load() }
   }
   private func reasonTitle(_ reason: String) -> String {
     switch reason {
@@ -323,15 +466,6 @@ struct LedgerView: View {
     default: "Начисление по делу"
     }
   }
-  @MainActor private func load(more: Bool = false) async {
-    do {
-      let page = try await ProductRepository().records(
-        "/me/points-ledger", query: ["cursor": more ? cursor ?? "" : ""])
-      if more { rows += page.items } else { rows = page.items }
-      cursor = page.nextCursor
-      error = nil
-    } catch { self.error = userMessage(error) }
-  }
 }
 
 @MainActor @Observable private final class ProfileRecords {
@@ -340,6 +474,7 @@ struct LedgerView: View {
   var loading = false
   var loaded = false
   var error: String?
+  var isEmpty: Bool { loaded && !loading && items.isEmpty && error == nil }
   private let collection: String
   private var generation = 0
   private var failedPageWasMore = false
@@ -383,10 +518,10 @@ private struct ProfileRecordsFooter: View {
     if let error = records.error {
       ErrorNotice(message: error) { Task { await records.retry() } }
     }
-    if records.loading {
+    if records.cursor != nil {
+      LoadMoreButton(loading: records.loading) { await records.load(more: true) }
+    } else if records.loading {
       ProgressView().frame(maxWidth: .infinity)
-    } else if records.cursor != nil {
-      Button("Показать еще") { Task { await records.load(more: true) } }
     }
   }
 }
@@ -395,9 +530,6 @@ struct ThanksListView: View {
   @State private var records = ProfileRecords("/me/thanks")
   var body: some View {
     List {
-      if records.loaded && records.items.isEmpty && records.error == nil {
-        EmptyNotice(title: "Благодарностей пока нет", symbol: "heart.text.square")
-      }
       ForEach(records.items) { row in
         VStack(alignment: .leading, spacing: 12) {
           Text(row.text("body")).textSelection(.enabled)
@@ -429,7 +561,9 @@ struct ThanksListView: View {
         }.padding(.vertical, 6)
       }
       ProfileRecordsFooter(records: records)
-    }.navigationTitle("Благодарности").navigationBarTitleDisplayMode(.inline).task {
+    }.listStyle(.insetGrouped)
+      .emptyState(records.isEmpty, title: "Благодарностей пока нет", symbol: "heart.text.square")
+      .navigationTitle("Благодарности").navigationBarTitleDisplayMode(.inline).task {
       await records.load()
     }
     .refreshable { await records.load() }
@@ -445,40 +579,57 @@ struct ThanksListView: View {
 
 struct SettingsView: View {
   @Environment(AppState.self) private var state
+  @FocusState private var editingName: Bool
   @State private var username = ""
   @State private var district = ""
   @State private var error: String?
   @State private var busy = false
+  @State private var saved = false
   @State private var deletePresented = false
   @State private var logoutAll = false
+  private var changed: Bool {
+    username != (state.user?.username ?? "") || district != (state.user?.districtId ?? "")
+  }
+  private var validName: Bool { username.trimmingCharacters(in: .whitespacesAndNewlines).count >= 3 }
+
   var body: some View {
     @Bindable var state = state
     Form {
-      Section("Профиль") {
-        TextField("Ник", text: $username).textInputAutocapitalization(.never)
-          .autocorrectionDisabled()
-        Picker("Район", selection: $district) {
-          ForEach(state.districts) { Text($0.name).tag($0.id) }
+      if let user = state.user {
+        Section {
+          EditableProfileAvatar(user: user)
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 2, trailing: 16))
         }
-        Button("Сохранить профиль") {
-          Task {
-            busy = true
-            defer { busy = false }
-            do {
-              state.user = try await state.auth.updateProfile([
-                "username": .string(username), "district_id": .string(district),
-              ])
-              error = nil
-            } catch { self.error = userMessage(error) }
-          }
-        }.disabled(busy || username.count < 3)
       }
       Section {
-        Picker("Тема", selection: $state.theme) {
+        LabeledContent {
+          TextField("Ник", text: $username)
+            .multilineTextAlignment(.trailing).textInputAutocapitalization(.never)
+            .autocorrectionDisabled().focused($editingName).submitLabel(.done)
+            .onSubmit { editingName = false; if changed && validName { Task { await saveDetails() } } }
+            .accessibilityIdentifier("settingsUsername")
+        } label: { settingsLabel("Ник", icon: "at") }
+        NavigationLink {
+          ProfileDistrictPicker(places: state.districts, selected: $district)
+        } label: {
+          LabeledContent {
+            Text(state.districts.first(where: { $0.id == district })?.name ?? "Выбрать")
+          } label: { settingsLabel("Район", icon: "mappin.and.ellipse") }
+        }
+      } footer: {
+        if saved && !changed {
+          Label("Профиль сохранен", systemImage: "checkmark").font(.footnote)
+        }
+        if let error { ErrorNotice(message: error) }
+      }
+      Section("Приложение") {
+        Picker(selection: $state.theme) {
           Text("Системная").tag("system")
           Text("Светлая").tag("light")
           Text("Темная").tag("dark")
-        }.onChange(of: state.theme) { _, value in
+        } label: { settingsLabel("Тема", icon: "circle.lefthalf.filled") }
+        .onChange(of: state.theme) { _, value in
           UserDefaults.standard.set(value, forKey: "theme")
           Task {
             do { try await state.auth.updateSettings(["theme": .string(value)]) } catch {
@@ -486,29 +637,43 @@ struct SettingsView: View {
             }
           }
         }
-        NavigationLink("Уведомления") { NotificationSettingsView() }
-        NavigationLink("Пароль") { PasswordSettingsView() }
-        NavigationLink("Заблокированные") { BlocksView() }
-        NavigationLink("Мои жалобы и решения") { ModerationInboxView() }
+        NavigationLink { NotificationSettingsView() } label: { settingsLabel("Уведомления", icon: "bell") }
       }
-      Section {
+      Section("Безопасность") {
+        NavigationLink { PasswordSettingsView() } label: { settingsLabel("Пароль", icon: "key") }
+        NavigationLink { BlocksView() } label: { settingsLabel("Заблокированные", icon: "hand.raised") }
+        NavigationLink { ModerationInboxView() } label: { settingsLabel("Мои жалобы и решения", icon: "flag") }
+      }
+      Section("О приложении") {
         Link("Правила", destination: AppConfiguration.webURL.appendingPathComponent("terms"))
         Link(
           "Конфиденциальность",
           destination: AppConfiguration.webURL.appendingPathComponent("privacy"))
         Link("Поддержка", destination: AppConfiguration.webURL.appendingPathComponent("support"))
       }
-      if let error { ErrorNotice(message: error) }
-      Section {
+      Section("Аккаунт") {
         Button("Выйти") { Task { await state.signOut() } }
         Button("Выйти со всех устройств") { logoutAll = true }
         Button("Удалить аккаунт", role: .destructive) { deletePresented = true }
       }
     }.navigationTitle("Настройки").navigationBarTitleDisplayMode(.inline)
-      .task {
+      .toolbar {
+        if changed {
+          RoundToolbarItem(placement: .confirmationAction) {
+            if busy { ProgressView() } else {
+              ToolbarIconButton(label: "Сохранить профиль", symbol: "checkmark") {
+                Task { await saveDetails() }
+              }.disabled(!validName)
+            }
+          }
+        }
+      }
+      .task(id: state.user?.id) {
         username = state.user?.username ?? ""
         district = state.user?.districtId ?? ""
       }
+      .onChange(of: username) { _, _ in saved = false }
+      .onChange(of: district) { _, _ in saved = false }
       .sheet(isPresented: $deletePresented) { NavigationStack { DeleteAccountView() } }
       .confirmationDialog(
         "Выйти со всех устройств?", isPresented: $logoutAll, titleVisibility: .visible
@@ -518,6 +683,56 @@ struct SettingsView: View {
         }
         Button("Отмена", role: .cancel) {}
       }
+  }
+  private func settingsLabel(_ title: LocalizedStringKey, icon: String) -> some View {
+    HStack(spacing: 10) {
+      Image(systemName: icon).font(.system(size: NitiMetrics.secondaryIcon, weight: .regular))
+        .foregroundStyle(.secondary).frame(width: 24).accessibilityHidden(true)
+      Text(title)
+    }
+  }
+
+  @MainActor private func saveDetails() async {
+    guard !busy, validName, changed else { return }
+    var changes: [String: JSONValue] = [:]
+    if username != state.user?.username {
+      changes["username"] = .string(username.trimmingCharacters(in: .whitespacesAndNewlines))
+    }
+    if district != (state.user?.districtId ?? "") { changes["district_id"] = .string(district) }
+    busy = true
+    defer { busy = false }
+    do {
+      try await state.saveProfileDetails(changes)
+      username = state.user?.username ?? username
+      district = state.user?.districtId ?? district
+      saved = true
+      error = nil
+    } catch { self.error = userMessage(error) }
+  }
+
+}
+
+
+private struct ProfileDistrictPicker: View {
+  let places: [CatalogItem]
+  @Binding var selected: String
+  @Environment(\.dismiss) private var dismiss
+
+  var body: some View {
+    List(places) { place in
+      Button {
+        selected = place.id
+        dismiss()
+      } label: {
+        HStack {
+          Text(place.name)
+          Spacer()
+          if selected == place.id {
+            Image(systemName: "checkmark").foregroundStyle(Palette.accent).accessibilityHidden(true)
+          }
+        }.contentShape(Rectangle())
+      }.buttonStyle(.plain).accessibilityAddTraits(selected == place.id ? .isSelected : [])
+    }.listStyle(.insetGrouped).navigationTitle("Район").navigationBarTitleDisplayMode(.inline)
   }
 }
 
@@ -649,55 +864,85 @@ struct NotificationSettingsView: View {
   @Environment(AppState.self) private var state
   @State private var preferences: [String: Bool] = [:]
   @State private var error: String?
+  @State private var saving = false
+  @Environment(\.scenePhase) private var scenePhase
+  private let push = PushNotifications.shared
   private let options = [
-    ("hints", "Подсказки"), ("comments", "Комментарии"), ("claims", "Отклики"), ("chats", "Чаты"),
+    ("comments", "Комментарии и ответы"), ("claims", "Отклики на объявления"),
+    ("hints", "Подсказки"), ("chats", "Сообщения в чатах"),
     ("rewards", "Баллы и звания"), ("moderation", "Модерация"),
     ("district_cases", "Новые дела района"), ("thanks", "Благодарности"),
-    ("follows", "Отслеживаемые дела"),
+    ("follows", "Отслеживаемые дела"), ("announcements", "Новости Niti"),
   ]
   var body: some View {
     Form {
+      if AppConfiguration.pushEnabled {
+        Section("На этом iPhone") {
+          if push.serverAvailable == false {
+            Text("Серверные push-уведомления пока не подключены").foregroundStyle(.secondary)
+          } else if push.serverAvailable == true {
+            switch push.permission {
+            case .denied:
+              Button("Открыть настройки уведомлений") {
+                if let url = URL(string: UIApplication.openNotificationSettingsURLString) {
+                  UIApplication.shared.open(url)
+                }
+              }
+            case .notDetermined:
+              Button("Разрешить уведомления") { Task { await push.requestPermission() } }
+            default:
+              LabeledContent("Уведомления", value: push.registered ? "Включены" : "Подключение")
+            }
+          } else if push.error == nil {
+            ProgressView()
+          }
+          if let message = push.error {
+            ErrorNotice(message: message) { Task { await push.synchronize(account: state.user?.id) } }
+          }
+        }
+      }
       Section {
+        NearbyRecommendationSettings(account: state.user?.id)
+      } header: {
+        Text("Рядом")
+      } footer: {
+        Text("Напомним, когда вы окажетесь примерно в 350 м от места пропажи.")
+      }
+      Section("События") {
         ForEach(options, id: \.0) { option in
           Toggle(
             option.1,
             isOn: Binding(
-              get: { preferences[option.0] ?? false },
+              get: { preferences[option.0] ?? !["district_cases", "announcements"].contains(option.0) },
               set: { value in
+                guard !saving else { return }
+                let previous = preferences[option.0]
                 preferences[option.0] = value
-                Task { await save() }
+                saving = true
+                Task { await save(option.0, value: value, previous: previous) }
               }))
+            .accessibilityIdentifier("notificationPreference.\(option.0)")
         }
       }
-      if AppConfiguration.pushEnabled {
-        Section {
-          Button("Разрешить push-уведомления") {
-            Task {
-              do {
-                _ = try await UNUserNotificationCenter.current().requestAuthorization(options: [
-                  .alert, .sound, .badge,
-                ])
-                await MainActor.run { UIApplication.shared.registerForRemoteNotifications() }
-              } catch { self.error = userMessage(error) }
-            }
-          }
-        }
-      }
+      .disabled(saving)
       if let error { ErrorNotice(message: error) }
-    }.navigationTitle("Уведомления").navigationBarTitleDisplayMode(.inline).task {
+    }.navigationTitle("Уведомления").navigationBarTitleDisplayMode(.inline).task(id: scenePhase) {
+      guard scenePhase == .active else { return }
       if let values = state.user?.settings?["notification_preferences"]?.object {
         preferences = values.mapValues { $0.bool ?? false }
       }
+      await push.synchronize(account: state.user?.id)
     }
   }
-  @MainActor private func save() async {
+  @MainActor private func save(_ key: String, value: Bool, previous: Bool?) async {
+    defer { saving = false }
     do {
       try await state.auth.updateSettings([
-        "notification_preferences": .object(preferences.mapValues(JSONValue.bool))
+        "notification_preferences": .object([key: .bool(value)])
       ])
       await state.refreshUser()
       error = nil
-    } catch { self.error = userMessage(error) }
+    } catch { preferences[key] = previous; self.error = userMessage(error) }
   }
 }
 
@@ -705,9 +950,6 @@ struct BlocksView: View {
   @State private var records = ProfileRecords("/me/blocks")
   var body: some View {
     List {
-      if records.loaded && records.items.isEmpty && records.error == nil {
-        EmptyNotice(title: "Заблокированных нет", symbol: "person.slash")
-      }
       ForEach(records.items) { row in
         HStack {
           Text(row.text("label", fallback: "Участник дела"))
@@ -723,7 +965,9 @@ struct BlocksView: View {
         }
       }
       ProfileRecordsFooter(records: records)
-    }.navigationTitle("Заблокированные").navigationBarTitleDisplayMode(.inline).task {
+    }.listStyle(.insetGrouped)
+      .emptyState(records.isEmpty, title: "Заблокированных нет", symbol: "person.slash")
+      .navigationTitle("Заблокированные").navigationBarTitleDisplayMode(.inline).task {
       await records.load()
     }.refreshable { await records.load() }
   }
@@ -792,7 +1036,7 @@ struct DeleteAccountView: View {
       if busy { ProgressView() }
       if let error { ErrorNotice(message: error) }
     }.navigationTitle("Удаление аккаунта").navigationBarTitleDisplayMode(.inline).toolbar {
-      ToolbarItem(placement: .cancellationAction) {
+      RoundToolbarItem(placement: .cancellationAction) {
         ToolbarIconButton(label: "Отмена") { dismiss() }
       }
     }.onAppear { passwordMode = state.user?.hasPassword == true }
@@ -884,7 +1128,7 @@ struct LimitedAccountView: View {
         Button("Удалить аккаунт", role: .destructive) { deleting = true }
         Button("Выйти") { Task { await state.signOut() } }
       }
-    }.navigationTitle("Аккаунт").sheet(isPresented: $deleting) {
+    }.listStyle(.insetGrouped).navigationTitle("Аккаунт").sheet(isPresented: $deleting) {
       NavigationStack { DeleteAccountView() }
     }
   }
@@ -896,65 +1140,120 @@ struct ModerationInboxView: View {
   @State private var reports = ProfileRecords("/me/reports")
   @State private var appeals = ProfileRecords("/me/appeals")
   @State private var selected: Record?
+  private var empty: Bool { (limited || reports.isEmpty) && actions.isEmpty && appeals.isEmpty }
+
   var body: some View {
     List {
-      Section("Решения") {
-        if actions.loaded && actions.items.isEmpty && actions.error == nil {
-          Text("Решений пока нет").foregroundStyle(.secondary)
-        }
-        ForEach(actions.items) { row in
-          VStack(alignment: .leading, spacing: 10) {
-            Text(row.text("reason", fallback: "Решение модерации"))
-            Text(DateText.relative(row.text("created_at"))).font(.caption).foregroundStyle(
-              .secondary)
-            Button("Подать апелляцию") { selected = row }
-          }
-        }
-        ProfileRecordsFooter(records: actions)
-      }
-      Section("Апелляции") {
-        ForEach(appeals.items) { row in
-          VStack(alignment: .leading, spacing: 6) {
-            Text(statusLabel(row.text("status")))
-            if !row.text("decision").isEmpty { Text(row.text("decision")).textSelection(.enabled) }
-            Text(DateText.relative(row.text("created_at"))).font(.caption).foregroundStyle(
-              .secondary)
-          }
-        }
-        if appeals.loaded && appeals.items.isEmpty && appeals.error == nil {
-          Text("Апелляций пока нет").foregroundStyle(.secondary)
-        }
-        ProfileRecordsFooter(records: appeals)
-      }
-      if !limited {
+      if !limited && !reports.isEmpty {
         Section("Мои жалобы") {
           ForEach(reports.items) { row in
-            VStack(alignment: .leading, spacing: 6) {
-              Text(statusLabel(row.text("status")))
-              Text(DateText.relative(row.text("created_at"))).font(.caption).foregroundStyle(
-                .secondary)
-            }
-          }
-          if reports.loaded && reports.items.isEmpty && reports.error == nil {
-            Text("Жалоб пока нет").foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 8) {
+              heading(reportTitle(row.text("target_type")), symbol: "flag", row: row)
+              Text(ReportReasons.title(row.text("reason"))).font(.subheadline.weight(.semibold))
+              if !row.text("details").isEmpty { Text(row.text("details")).textSelection(.enabled) }
+              status(row.text("status"))
+            }.padding(.vertical, 6)
           }
           ProfileRecordsFooter(records: reports)
         }
       }
-    }.navigationTitle("Модерация").navigationBarTitleDisplayMode(.inline).task { await load() }
-      .refreshable { await load() }.sheet(
-        item: $selected, onDismiss: { Task { await load() } },
-        content: { action in NavigationStack { AppealView(actionID: action.id) } })
+      if !actions.isEmpty {
+        Section("Решения") {
+          ForEach(actions.items) { row in
+            VStack(alignment: .leading, spacing: 10) {
+              heading(actionTitle(row.text("action")), symbol: "checkmark.shield", row: row)
+              Text(row.text("reason")).textSelection(.enabled)
+              if appeals.items.contains(where: { $0.text("moderation_action_id") == row.id }) {
+                Label("Апелляция подана", systemImage: "checkmark.circle").font(.footnote).foregroundStyle(.secondary)
+              } else {
+                Button { selected = row } label: {
+                  Label("Подать апелляцию", systemImage: "arrow.uturn.backward")
+                }.buttonStyle(.bordered).buttonBorderShape(.capsule)
+              }
+            }.padding(.vertical, 6)
+          }
+          ProfileRecordsFooter(records: actions)
+        }
+      }
+      if !appeals.isEmpty {
+        Section("Апелляции") {
+          ForEach(appeals.items) { row in
+            VStack(alignment: .leading, spacing: 9) {
+              let action = actions.items.first { $0.id == row.text("moderation_action_id") }
+              heading(action.map { actionTitle($0.text("action")) } ?? "Апелляция", symbol: "text.bubble", row: row)
+              if !row.text("body").isEmpty { Text(row.text("body")).textSelection(.enabled) }
+              status(row.text("status"))
+              if !row.text("decision").isEmpty { Text(row.text("decision")).font(.subheadline).textSelection(.enabled) }
+            }.padding(.vertical, 6)
+          }
+          ProfileRecordsFooter(records: appeals)
+        }
+      }
+    }.listStyle(.insetGrouped)
+      .emptyState(empty, title: limited ? "Решений пока нет" : "Жалоб и решений пока нет", symbol: "flag")
+      .navigationTitle(limited ? "Решения и апелляции" : "Жалобы и решения")
+      .navigationBarTitleDisplayMode(.inline).task { await load() }
+      .refreshable { await load() }
+      .sheet(item: $selected, onDismiss: { Task { await load() } }) {
+        action in NavigationStack { AppealView(actionID: action.id) }
+      }
   }
-  private func statusLabel(_ value: String) -> String {
-    switch value {
-    case "open", "pending": "На рассмотрении"
-    case "in_review": "На проверке"
-    case "resolved_action_taken", "accepted": "Решение принято"
-    case "dismissed", "rejected": "Отклонено"
-    default: "Рассмотрено"
+
+  private func heading(_ title: String, symbol: String, row: Record) -> some View {
+    HStack(alignment: .center, spacing: 12) {
+      Image(systemName: symbol).font(.system(size: NitiMetrics.secondaryIcon, weight: .medium))
+        .frame(width: 38, height: 38).background(Palette.surface, in: Circle())
+        .accessibilityHidden(true)
+      VStack(alignment: .leading, spacing: 3) {
+        Text(title).font(.headline).lineLimit(nil).fixedSize(horizontal: false, vertical: true)
+        Text(DateText.relative(row.text("created_at"))).font(.footnote).foregroundStyle(.secondary)
+      }
     }
   }
+
+  private func reportTitle(_ target: String) -> String {
+    switch target {
+    case "case": "Жалоба на объявление"
+    case "comment": "Жалоба на комментарий"
+    case "hint": "Жалоба на подсказку"
+    case "claim": "Жалоба на отклик"
+    case "message": "Жалоба на сообщение"
+    case "thanks": "Жалоба на благодарность"
+    case "user": "Жалоба на профиль"
+    default: "Жалоба"
+    }
+  }
+
+  private func actionTitle(_ value: String) -> String {
+    switch value {
+    case "ban", "ban_author": "Аккаунт заблокирован"
+    case "unban": "Аккаунт разблокирован"
+    case "request_edit": "Нужны правки"
+    case "reject": "Публикация отклонена"
+    case "approve": "Публикация одобрена"
+    case "restore": "Публикация восстановлена"
+    case "remove": "Материал удален"
+    case "close_case": "Объявление закрыто"
+    case "penalty", "reverse_award", "restore_award": "Изменение баллов"
+    case "reverse_resolution", "restore_resolution": "Изменение результата поиска"
+    default: "Решение модерации"
+    }
+  }
+
+  private func status(_ value: String) -> some View {
+    let info: (String, String) = switch value {
+    case "open", "pending": ("На рассмотрении", "clock")
+    case "in_review": ("На проверке", "magnifyingglass")
+    case "resolved_action_taken": ("Приняты меры", "checkmark.circle")
+    case "dismissed": ("Жалоба отклонена", "minus.circle")
+    case "upheld": ("Решение оставлено в силе", "checkmark.shield")
+    case "overturned": ("Решение отменено", "arrow.uturn.backward.circle")
+    default: ("Рассмотрено", "checkmark.circle")
+    }
+    return Label(info.0, systemImage: info.1).font(.footnote.weight(.medium))
+      .padding(.horizontal, 9).padding(.vertical, 5).background(Palette.surface, in: Capsule())
+  }
+
   @MainActor private func load() async {
     await actions.load()
     await appeals.load()
@@ -983,7 +1282,7 @@ struct AppealView: View {
         }
       }.disabled(text.count < 5 || busy)
     }.navigationTitle("Апелляция").navigationBarTitleDisplayMode(.inline).toolbar {
-      ToolbarItem(placement: .cancellationAction) {
+      RoundToolbarItem(placement: .cancellationAction) {
         ToolbarIconButton(label: "Отмена") { dismiss() }
       }
     }
@@ -994,9 +1293,6 @@ struct CommunityReviewView: View {
   @State private var records = ProfileRecords("/community-reviews")
   var body: some View {
     List {
-      if records.loaded && records.items.isEmpty && records.error == nil {
-        EmptyNotice(title: "Заданий пока нет", symbol: "checkmark.shield")
-      }
       ForEach(records.items) { row in
         VStack(alignment: .leading, spacing: 12) {
           Text(row.text("public_context", fallback: row.text("excerpt")))
@@ -1006,7 +1302,9 @@ struct CommunityReviewView: View {
         }.buttonStyle(.borderless)
       }
       ProfileRecordsFooter(records: records)
-    }.navigationTitle("Помочь модерации").navigationBarTitleDisplayMode(.inline).task {
+    }.listStyle(.insetGrouped)
+      .emptyState(records.isEmpty, title: "Заданий пока нет", symbol: "checkmark.shield")
+      .navigationTitle("Помочь модерации").navigationBarTitleDisplayMode(.inline).task {
       await records.load()
     }.refreshable { await records.load() }
   }

@@ -97,3 +97,39 @@ async def test_error_envelope_matches_openapi_and_logs_only_safe_code(caplog):
         assert schema["paths"][path][method]["responses"][status]["content"]["application/json"][
             "schema"
         ] == {"$ref": "#/components/schemas/ErrorEnvelope"}
+
+
+@pytest.mark.asyncio
+async def test_avatar_upload_limit_and_private_error_body(caplog):
+    marker = "private-avatar-content"
+    permitted = {"image": marker + "a" * (180 * 1024)}
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+        unauthorized = await client.put("/v1/me/avatar", json=permitted)
+        assert unauthorized.status_code == 401
+        oversized = await client.put("/v1/me/avatar", json={"image": marker + "a" * (384 * 1024)})
+        assert oversized.status_code == 413 and oversized.json()["error"]["code"] == "request_too_large"
+    assert marker not in unauthorized.text + oversized.text + caplog.text
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("method,path", [("POST", "/v1/cases"), ("PATCH", "/v1/cases/" + str(UUID(int=7)))])
+async def test_five_photo_envelope_budget_is_limited_to_case_writes(method, path):
+    # Each input is the same length as a canonical 192 KiB JPEG in base64.
+    five = {"photos": ["A" * 262144] * 5}
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+        assert (await client.request(method, path, json=five)).status_code == 401
+        async def stream():
+            for _ in range(13):
+                yield b"x" * (128 * 1024)
+        oversized = await client.request(method, path, content=stream())
+        assert oversized.status_code == 413 and oversized.json()["error"]["code"] == "request_too_large"
+        assert (await client.post("/v1/auth/email/request", json=five)).status_code == 413
+
+
+def test_comment_contract_exposes_likes_only_and_keeps_legacy_zero_count():
+    schemas = app.openapi()["components"]["schemas"]
+    for schema, field in [("CommentReactionUpdate", "reaction"), ("CommentDTO", "viewer_reaction")]:
+        assert schemas[schema]["properties"][field]["anyOf"] == [
+            {"type": "string", "const": "like"}, {"type": "null"},
+        ]
+    assert schemas["CommentDTO"]["properties"]["dislike_count"]["const"] == 0

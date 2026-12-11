@@ -1,9 +1,11 @@
 """Public response contracts; ORM rows are never serialized directly."""
 
 from datetime import datetime
-from typing import Any, Generic, TypeVar
+from typing import Any, Generic, Literal, TypeVar
 from uuid import UUID
 from pydantic import BaseModel, ConfigDict
+
+from .schemas import CommentReactionValue
 
 T = TypeVar("T")
 
@@ -24,6 +26,7 @@ class OK(DTO):
 
 class Brief(DTO):
     id: UUID
+    avatar_version: UUID | None = None
     username: str
     rank: str
 
@@ -70,7 +73,24 @@ class MapPage(Page[CaseDTO]):
     truncated: bool
 
 
+class CommentQuoteDTO(DTO):
+    id: UUID
+    author_display_name: str
+    body: str
+
+
 class CommentDTO(DTO):
+    like_count: int
+    dislike_count: Literal[0]
+    reply_count: int
+    is_case_author: bool
+    can_react: bool
+    viewer_saved: bool
+    viewer_reaction: CommentReactionValue | None
+    photo_count: int = 0
+    reply_to: CommentQuoteDTO | None
+    is_reply: bool
+    can_reply: bool
     id: UUID
     case_id: UUID
     author: Brief | None
@@ -83,7 +103,25 @@ class CommentDTO(DTO):
     moderation_status: str
 
 
+class CasePreviewDTO(DTO):
+    id: UUID
+    public_number: int
+    category: str
+    lost_direction: str | None
+    lost_kind: str | None
+    story: str
+    place_label: str
+    author_display_name: str
+
+
+class SavedCommentDTO(DTO):
+    comment: CommentDTO
+    listing: CasePreviewDTO
+
+
 class HintDTO(DTO):
+    listing_unavailable: bool = False
+    listing: CasePreviewDTO | None = None
     id: UUID
     case_id: UUID
     case_number: int
@@ -117,6 +155,8 @@ class ProofDTO(DTO):
 
 
 class ClaimDTO(DTO):
+    listing_unavailable: bool = False
+    listing: CasePreviewDTO | None = None
     id: UUID
     case_id: UUID
     case_number: int
@@ -155,6 +195,8 @@ class MessageDTO(DTO):
     sender_id: UUID | None
     client_message_id: UUID
     seq: int
+    edit_seq: int
+    edited_at: datetime | None
     created_at: datetime
     body: str
     is_mine: bool
@@ -170,10 +212,14 @@ class ChatDTO(DTO):
     last_message: MessageDTO | None
     unread_count: int
     last_read_seq: int
+    counterparty_read_seq: int
+    last_edit_seq: int
     version: int
 
 
 class NotificationDTO(DTO):
+    message_id: UUID | None = None
+    listing: CasePreviewDTO | None = None
     id: UUID
     type: str
     title: str
@@ -185,6 +231,8 @@ class NotificationDTO(DTO):
 
 class CountDTO(DTO):
     count: int
+    snapshot_at: datetime | None = None
+    latest: NotificationDTO | None = None
 
 
 class BlockDTO(DTO):
@@ -225,6 +273,12 @@ class LedgerDTO(DTO):
     created_at: datetime
 
 
+class ThanksRecipientDTO(DTO):
+    id: UUID
+    name: str
+    is_return_claim: bool
+
+
 class ThanksDTO(DTO):
     id: UUID
     case_id: UUID
@@ -243,6 +297,7 @@ class ThanksDTO(DTO):
 
 class ProfileDTO(DTO):
     id: UUID
+    avatar_version: UUID | None = None
     username: str
     district_id: UUID
     rank: str

@@ -223,9 +223,21 @@ def render_env(row, values, *, unresolved=False):
     ):
         raise Blocked("blueprint_selected_email_provider_mismatch")
     env = []
+    push_enabled = values.get("APNS_ENABLED") or "false"
+    optional_push = {"APNS_KEY_ID", "APNS_TEAM_ID", "APNS_TOPIC", "APNS_PRIVATE_KEY_PATH"}
     for spec in row["envVars"]:
         key = spec["key"]
         value = str(spec["value"]) if "value" in spec else values.get(key, "")
+        if key == "PUBLISHER_USER_ID" and not value:
+            continue
+        if key == "APNS_ENVIRONMENT":
+            value = values.get(key) or "sandbox"
+            if value not in {"sandbox", "production", "both"}:
+                raise Blocked("invalid_APNS_ENVIRONMENT")
+        if key == "APNS_ENABLED":
+            value = push_enabled
+        if key in optional_push and not value and push_enabled.lower() in {"0", "false", "no", "off"}:
+            continue
         if (
             not value
             and unresolved

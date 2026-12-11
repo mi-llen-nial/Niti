@@ -2,6 +2,7 @@ import Foundation
 
 struct CaseDraft: Codable, Hashable {
   var category = "meeting"
+  var cityID: String?
   var districtID = ""
   var story = ""
   var signs = ""

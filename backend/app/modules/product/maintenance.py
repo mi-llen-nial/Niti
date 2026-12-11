@@ -4,7 +4,7 @@ from sqlalchemy import select, delete
 from app.db.base import utcnow
 from app.modules.auth.models import District
 from .models import Claim, CheckProof, Invitation, ProductIdempotency, Ledger, MonthlyTitle
-from .services import lock_domain, notify
+from .services import expire_claim, lock_domain
 from .profiles import rank_rows
 
 
@@ -13,17 +13,7 @@ async def run_maintenance(db):
     now = utcnow()
     claims = (await db.scalars(select(Claim).where(Claim.status == "pending", Claim.expires_at <= now))).all()
     for claim in claims:
-        claim.status = "expired"
-        claim.version += 1
-        await notify(
-            db,
-            claim.claimant_id,
-            "claim_expired",
-            "Срок отклика истек",
-            f"expire:{claim.id}",
-            claim.case_id,
-            claim.id,
-        )
+        await expire_claim(db, claim)
     await db.execute(delete(CheckProof).where(CheckProof.expires_at < now - timedelta(days=1)))
     await db.execute(delete(ProductIdempotency).where(ProductIdempotency.expires_at < now))
     expired = (
